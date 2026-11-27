@@ -65,11 +65,11 @@
     waf: {
       cache: [
         {
-          source: 'ghcr.io/bkupidura/waf-modsecurity:19112026',
-          destination: std.format('registry.%s/waf-modsecurity:19112026', std.extVar('secrets').domain),
+          source: 'ghcr.io/bkupidura/waf-modsecurity:27112026',
+          destination: std.format('registry.%s/waf-modsecurity:27112026', std.extVar('secrets').domain),
         },
       ],
-      image: std.format('registry.%s/waf-modsecurity:19112026', std.extVar('secrets').domain),
+      image: std.format('registry.%s/waf-modsecurity:27112026', std.extVar('secrets').domain),
     },
     authelia: {
       cache: [

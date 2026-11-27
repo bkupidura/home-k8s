@@ -2,9 +2,9 @@
   kind: 'Dashboard',
   metadata: {
     name: 'waf',
-    createdAt: '2026-10-10T14:51:03.099769782Z',
-    updatedAt: '2026-10-10T14:51:03.099769782Z',
-    version: 0,
+    createdAt: '2026-11-22T10:58:37.385432508Z',
+    updatedAt: '2026-11-22T10:58:48.681301428Z',
+    version: 1,
     project: 'home-lab',
   },
   spec: {
@@ -16,24 +16,32 @@
         kind: 'Panel',
         spec: {
           display: {
-            name: 'Blocked requests by reason',
+            name: 'Detected requests by reason',
           },
           plugin: {
             kind: 'TimeSeriesChart',
             spec: {
               legend: {
                 mode: 'table',
-                position: 'bottom',
+                position: 'right',
+                size: 'medium',
                 values: [
-                  'last',
-                  'max',
+                  'sum',
                 ],
               },
               visual: {
-                areaOpacity: 0,
+                areaOpacity: 0.3,
                 connectNulls: false,
-                display: 'line',
+                display: 'bar',
                 lineWidth: 1,
+              },
+              yAxis: {
+                format: {
+                  shortValues: true,
+                  unit: 'decimal',
+                },
+                label: '',
+                show: true,
               },
             },
           },
@@ -44,7 +52,7 @@
                 plugin: {
                   kind: 'VictoriaLogsTimeSeriesQuery',
                   spec: {
-                    query: "kubernetes__container_name: \"waf\" \"ModSecurity:\" | extract '[msg \"<reason>\"]<_>client: <client>, server: <server>, request: \"<method> <url> HTTP' |\nstats by (reason) count() as log_count",
+                    query: "kubernetes__container_name: \"waf\" parsed__logger: \"http.handlers.waf\" Coraza | extract '[msg \"<reason>\"]' from parsed__msg | stats by (reason) count() as log_count",
                   },
                 },
               },
@@ -56,7 +64,7 @@
         kind: 'Panel',
         spec: {
           display: {
-            name: 'Blocked requests by client/server',
+            name: 'Detected requests by client/server',
           },
           plugin: {
             kind: 'TimeSeriesChart',
@@ -65,14 +73,13 @@
                 mode: 'table',
                 position: 'bottom',
                 values: [
-                  'last',
-                  'max',
+                  'sum',
                 ],
               },
               visual: {
                 areaOpacity: 0,
                 connectNulls: false,
-                display: 'line',
+                display: 'bar',
                 lineWidth: 1,
               },
             },
@@ -84,7 +91,54 @@
                 plugin: {
                   kind: 'VictoriaLogsTimeSeriesQuery',
                   spec: {
-                    query: "kubernetes__container_name: \"waf\" \"ModSecurity:\" | extract 'client: <client>, server: <server>, request: \"<method> <url> HTTP' | stats by (client, server) count() as log_count",
+                    query: 'kubernetes__container_name: "waf" parsed__logger: "http.log.access" parsed__status:403 | stats by (parsed__request.client_ip, parsed__request.host) count() as log_count',
+                  },
+                },
+              },
+            },
+          ],
+        },
+      },
+      '0_2': {
+        kind: 'Panel',
+        spec: {
+          display: {
+            name: 'Geo-blocked requests by client/host',
+          },
+          plugin: {
+            kind: 'TimeSeriesChart',
+            spec: {
+              legend: {
+                mode: 'table',
+                position: 'bottom',
+                values: [
+                  'sum',
+                ],
+              },
+              visual: {
+                areaOpacity: 0,
+                connectNulls: false,
+                display: 'bar',
+                lineWidth: 1,
+              },
+              yAxis: {
+                format: {
+                  shortValues: true,
+                  unit: 'decimal',
+                },
+                label: '',
+                show: true,
+              },
+            },
+          },
+          queries: [
+            {
+              kind: 'TimeSeriesQuery',
+              spec: {
+                plugin: {
+                  kind: 'VictoriaLogsTimeSeriesQuery',
+                  spec: {
+                    query: 'kubernetes__container_name: "waf" parsed__logger: "http.log.access" parsed__block_reason:"geo-country" | stats by (parsed__request.client_ip, parsed__request.host) count() as log_count',
                   },
                 },
               },
@@ -125,7 +179,7 @@
                 plugin: {
                   kind: 'PrometheusTimeSeriesQuery',
                   spec: {
-                    query: 'sum(waf:status_code:1m{parsed__code=~"1.."})',
+                    query: 'sum(increase(caddy_http_request_duration_seconds_count{server="waf", code=~"1.."}[1m]))',
                   },
                 },
               },
@@ -166,7 +220,7 @@
                 plugin: {
                   kind: 'PrometheusTimeSeriesQuery',
                   spec: {
-                    query: 'sum(waf:status_code:1m{parsed__code=~"2.."})',
+                    query: 'sum(increase(caddy_http_request_duration_seconds_count{server="waf", code=~"2.."}[1m]))',
                   },
                 },
               },
@@ -206,8 +260,8 @@
                 plugin: {
                   kind: 'PrometheusTimeSeriesQuery',
                   spec: {
-                    query: 'avg by (parsed__host) (waf:status_code:1m{parsed__host=~".*[a-z]+?",parsed__code=~"5.."})',
-                    seriesNameFormat: '{{ parsed__host }}',
+                    query: 'sum by (host) (rate(caddy_http_request_duration_seconds_count{server="waf", host!="_other", code=~"5.."}[5m]))',
+                    seriesNameFormat: '{{ host }}',
                   },
                 },
               },
@@ -248,7 +302,7 @@
                 plugin: {
                   kind: 'PrometheusTimeSeriesQuery',
                   spec: {
-                    query: 'sum(waf:status_code:1m{parsed__code=~"3.."})',
+                    query: 'sum(increase(caddy_http_request_duration_seconds_count{server="waf", code=~"3.."}[1m]))',
                   },
                 },
               },
@@ -289,7 +343,7 @@
                 plugin: {
                   kind: 'PrometheusTimeSeriesQuery',
                   spec: {
-                    query: 'sum(waf:status_code:1m{parsed__code=~"4.."})',
+                    query: 'sum(increase(caddy_http_request_duration_seconds_count{server="waf", code=~"4.."}[1m]))',
                   },
                 },
               },
@@ -330,7 +384,7 @@
                 plugin: {
                   kind: 'PrometheusTimeSeriesQuery',
                   spec: {
-                    query: 'sum(waf:status_code:1m{parsed__code=~"5.."})',
+                    query: 'sum(increase(caddy_http_request_duration_seconds_count{server="waf", code=~"5.."}[1m]))',
                   },
                 },
               },
@@ -362,8 +416,8 @@
                 plugin: {
                   kind: 'PrometheusTimeSeriesQuery',
                   spec: {
-                    query: 'avg by (parsed__host) (waf:status_code:1m{parsed__host=~".*[a-z]+?"})',
-                    seriesNameFormat: '{{ parsed__host }}',
+                    query: 'sum by (host) (rate(caddy_http_request_duration_seconds_count{server="waf", host!="_other"}[5m]))',
+                    seriesNameFormat: '{{ host }}',
                   },
                 },
               },
@@ -396,8 +450,8 @@
                 plugin: {
                   kind: 'PrometheusTimeSeriesQuery',
                   spec: {
-                    query: 'avg by (parsed__code) (waf:status_code:1m{parsed__host=~".*[a-z]+?"})',
-                    seriesNameFormat: '{{ parsed__code }}',
+                    query: 'sum by (code) (rate(caddy_http_request_duration_seconds_count{server="waf", host!="_other"}[5m]))',
+                    seriesNameFormat: '{{ code }}',
                   },
                 },
               },
@@ -437,14 +491,13 @@
                 plugin: {
                   kind: 'PrometheusTimeSeriesQuery',
                   spec: {
-                    query: 'avg by (parsed__host) (waf:status_code:1m{parsed__host=~".*[a-z]+?"})',
-                    seriesNameFormat: '{{parsed__host}}',
+                    query: 'sum by (host) (rate(caddy_http_request_duration_seconds_count{server="waf"}[5m]))',
+                    seriesNameFormat: '{{ host }}',
                   },
                 },
               },
             },
           ],
-          links: [],
         },
       },
       '1_8': {
@@ -479,8 +532,8 @@
                 plugin: {
                   kind: 'PrometheusTimeSeriesQuery',
                   spec: {
-                    query: 'avg by (parsed__code) (waf:status_code:1m{parsed__host=~".*[a-z]+?"})',
-                    seriesNameFormat: '{{ parsed__code }}',
+                    query: 'sum by (code) (rate(caddy_http_request_duration_seconds_count{server="waf", host!="_other"}[5m]))',
+                    seriesNameFormat: '{{ code }}',
                   },
                 },
               },
@@ -520,44 +573,8 @@
                 plugin: {
                   kind: 'PrometheusTimeSeriesQuery',
                   spec: {
-                    query: 'avg by (parsed__host) (waf:status_code:1m{parsed__host=~".*[a-z]+?",parsed__code=~"4.."})',
-                    seriesNameFormat: '{{ parsed__host }}',
-                  },
-                },
-              },
-            },
-          ],
-        },
-      },
-      '2_0': {
-        kind: 'Panel',
-        spec: {
-          display: {
-            name: 'WAF - blocked requests by reason ($host)',
-          },
-          plugin: {
-            kind: 'TimeSeriesChart',
-            spec: {
-              legend: {
-                mode: 'list',
-                position: 'bottom',
-              },
-              visual: {
-                areaOpacity: 0,
-                connectNulls: false,
-                display: 'line',
-                lineWidth: 1,
-              },
-            },
-          },
-          queries: [
-            {
-              kind: 'TimeSeriesQuery',
-              spec: {
-                plugin: {
-                  kind: 'VictoriaLogsTimeSeriesQuery',
-                  spec: {
-                    query: "kubernetes__container_name: \"waf\" \"ModSecurity:\" | extract '[msg \"<reason>\"]<_>client: <client>, server: <server>, request: \"<method> <url> HTTP' | server: \"$host\" | stats by (reason) count() as log_count",
+                    query: 'sum by (host) (rate(caddy_http_request_duration_seconds_count{server="waf", host!="_other", code=~"4.."}[5m]))',
+                    seriesNameFormat: '{{ host }}',
                   },
                 },
               },
@@ -575,13 +592,16 @@
             kind: 'TimeSeriesChart',
             spec: {
               legend: {
-                mode: 'list',
-                position: 'bottom',
+                mode: 'table',
+                position: 'right',
+                values: [
+                  'sum',
+                ],
               },
               visual: {
                 areaOpacity: 0,
                 connectNulls: false,
-                display: 'line',
+                display: 'bar',
                 lineWidth: 1,
               },
             },
@@ -593,7 +613,7 @@
                 plugin: {
                   kind: 'VictoriaLogsTimeSeriesQuery',
                   spec: {
-                    query: 'kubernetes__container_name: "waf" | parsed__host: $host | parsed__code:~"^(4|5)..$" | stats by (parsed__remote_addr, parsed__http_x_forwarded_for) count() as log_count',
+                    query: 'kubernetes__container_name: "waf" parsed__logger: "http.log.access" | parsed__request.host: $host | parsed__status:~"^[45].." | stats by (parsed__request.remote_ip, parsed__request.client_ip) count() as log_count',
                   },
                 },
               },
@@ -611,13 +631,16 @@
             kind: 'TimeSeriesChart',
             spec: {
               legend: {
-                mode: 'list',
-                position: 'bottom',
+                mode: 'table',
+                position: 'right',
+                values: [
+                  'sum',
+                ],
               },
               visual: {
                 areaOpacity: 0,
                 connectNulls: false,
-                display: 'line',
+                display: 'bar',
                 lineWidth: 1,
               },
             },
@@ -629,7 +652,7 @@
                 plugin: {
                   kind: 'VictoriaLogsTimeSeriesQuery',
                   spec: {
-                    query: 'kubernetes__container_name: "waf" | parsed__host: $host | stats by (parsed__remote_addr, parsed__http_x_forwarded_for) count() as log_count',
+                    query: 'kubernetes__container_name: "waf" parsed__logger: "http.log.access" | parsed__request.host: $host | stats by (parsed__request.remote_ip, parsed__request.client_ip) count() as log_count',
                   },
                 },
               },
@@ -647,13 +670,13 @@
             kind: 'TimeSeriesChart',
             spec: {
               legend: {
-                mode: 'list',
-                position: 'bottom',
+                mode: 'table',
+                position: 'right',
               },
               visual: {
                 areaOpacity: 0,
                 connectNulls: false,
-                display: 'line',
+                display: 'bar',
                 lineWidth: 1,
               },
             },
@@ -665,7 +688,7 @@
                 plugin: {
                   kind: 'VictoriaLogsTimeSeriesQuery',
                   spec: {
-                    query: 'kubernetes__container_name: "waf" | parsed__host: $host | stats by (parsed__code) count() as log_count',
+                    query: 'kubernetes__container_name: "waf" parsed__logger: "http.log.access" | parsed__request.host: $host | stats by (parsed__status) count() as log_count',
                   },
                 },
               },
@@ -689,7 +712,7 @@
               visual: {
                 areaOpacity: 0,
                 connectNulls: false,
-                display: 'line',
+                display: 'bar',
                 lineWidth: 1,
               },
             },
@@ -701,7 +724,7 @@
                 plugin: {
                   kind: 'VictoriaLogsTimeSeriesQuery',
                   spec: {
-                    query: 'kubernetes__container_name: "waf" | parsed__host: $host | stats by (parsed__method) count() as log_count',
+                    query: 'kubernetes__container_name: "waf" parsed__logger: "http.log.access" | parsed__request.host: $host | stats by (parsed__request.method) count() as log_count',
                   },
                 },
               },
@@ -719,13 +742,16 @@
             kind: 'TimeSeriesChart',
             spec: {
               legend: {
-                mode: 'list',
+                mode: 'table',
                 position: 'bottom',
+                values: [
+                  'sum',
+                ],
               },
               visual: {
                 areaOpacity: 0,
                 connectNulls: false,
-                display: 'line',
+                display: 'bar',
                 lineWidth: 1,
               },
             },
@@ -737,7 +763,89 @@
                 plugin: {
                   kind: 'VictoriaLogsTimeSeriesQuery',
                   spec: {
-                    query: 'kubernetes__container_name: "waf" | parsed__host: $host | stats by (parsed__path) count() as log_count',
+                    query: 'kubernetes__container_name: "waf" parsed__logger: "http.log.access" | parsed__request.host: $host | stats by (parsed__request.uri) count() as log_count',
+                  },
+                },
+              },
+            },
+          ],
+        },
+      },
+      '413f01c99e7d4a838df2482cb79174b9': {
+        kind: 'Panel',
+        spec: {
+          display: {
+            name: 'Request per blocked reason ($host)',
+          },
+          plugin: {
+            kind: 'TimeSeriesChart',
+            spec: {
+              legend: {
+                mode: 'table',
+                position: 'right',
+                values: [
+                  'sum',
+                ],
+              },
+              visual: {
+                areaOpacity: 0,
+                connectNulls: false,
+                display: 'bar',
+                lineStyle: 'solid',
+                lineWidth: 1.25,
+                pointRadius: 2.75,
+              },
+            },
+          },
+          queries: [
+            {
+              kind: 'TimeSeriesQuery',
+              spec: {
+                plugin: {
+                  kind: 'VictoriaLogsTimeSeriesQuery',
+                  spec: {
+                    query: "kubernetes__container_name:\"waf\" parsed__logger:\"http.handlers.waf\" Coraza | extract '[unique_id \"<uid>\"]' from parsed__msg | extract '[msg \"<reason>\"]' from parsed__msg | filter uid:in (kubernetes__container_name:\"waf\" \"WAF rule violation detected\" parsed__hostname:=\"$host\" | fields parsed__unique_id) | stats by (reason) count() as log_count",
+                  },
+                },
+              },
+            },
+          ],
+        },
+      },
+      c6c892dbbf854db4ac56f249f70e7185: {
+        kind: 'Panel',
+        spec: {
+          display: {
+            name: 'Blocked requests by reason',
+          },
+          plugin: {
+            kind: 'TimeSeriesChart',
+            spec: {
+              legend: {
+                mode: 'table',
+                position: 'right',
+                values: [
+                  'sum',
+                ],
+              },
+              visual: {
+                areaOpacity: 0,
+                connectNulls: false,
+                display: 'bar',
+                lineStyle: 'solid',
+                lineWidth: 1.25,
+                pointRadius: 2.75,
+              },
+            },
+          },
+          queries: [
+            {
+              kind: 'TimeSeriesQuery',
+              spec: {
+                plugin: {
+                  kind: 'VictoriaLogsTimeSeriesQuery',
+                  spec: {
+                    query: "kubernetes__container_name:\"waf\" parsed__logger:\"http.handlers.waf\" Coraza NOT \"949110\" | extract '[unique_id \"<uid>\"]' from parsed__msg | extract '[msg \"<reason>\"]' from parsed__msg | filter uid:in (kubernetes__container_name:\"waf\" parsed__logger:\"http.handlers.waf\" \"WAF rule violation detected\" | fields parsed__unique_id) | stats by (reason) count() as log_count",
                   },
                 },
               },
@@ -759,20 +867,38 @@
           items: [
             {
               x: 0,
-              y: 0,
-              width: 12,
-              height: 9,
+              y: 9,
+              width: 24,
+              height: 11,
               content: {
                 '$ref': '#/spec/panels/0_0',
               },
             },
             {
-              x: 12,
-              y: 0,
+              x: 0,
+              y: 20,
               width: 12,
-              height: 9,
+              height: 12,
               content: {
                 '$ref': '#/spec/panels/0_1',
+              },
+            },
+            {
+              x: 12,
+              y: 20,
+              width: 12,
+              height: 12,
+              content: {
+                '$ref': '#/spec/panels/0_2',
+              },
+            },
+            {
+              x: 0,
+              y: 0,
+              width: 24,
+              height: 9,
+              content: {
+                '$ref': '#/spec/panels/c6c892dbbf854db4ac56f249f70e7185',
               },
             },
           ],
@@ -902,18 +1028,9 @@
           items: [
             {
               x: 0,
-              y: 0,
-              width: 12,
-              height: 7,
-              content: {
-                '$ref': '#/spec/panels/2_0',
-              },
-            },
-            {
-              x: 12,
-              y: 0,
-              width: 12,
-              height: 7,
+              y: 15,
+              width: 24,
+              height: 9,
               content: {
                 '$ref': '#/spec/panels/2_1',
               },
@@ -921,15 +1038,15 @@
             {
               x: 0,
               y: 7,
-              width: 12,
-              height: 7,
+              width: 24,
+              height: 8,
               content: {
                 '$ref': '#/spec/panels/2_2',
               },
             },
             {
-              x: 12,
-              y: 7,
+              x: 0,
+              y: 31,
               width: 12,
               height: 7,
               content: {
@@ -938,7 +1055,7 @@
             },
             {
               x: 0,
-              y: 14,
+              y: 24,
               width: 12,
               height: 7,
               content: {
@@ -947,11 +1064,20 @@
             },
             {
               x: 12,
-              y: 14,
+              y: 24,
               width: 12,
-              height: 7,
+              height: 14,
               content: {
                 '$ref': '#/spec/panels/2_5',
+              },
+            },
+            {
+              x: 0,
+              y: 0,
+              width: 24,
+              height: 7,
+              content: {
+                '$ref': '#/spec/panels/413f01c99e7d4a838df2482cb79174b9',
               },
             },
           ],
@@ -964,7 +1090,6 @@
         spec: {
           display: {
             name: 'host',
-            hidden: false,
           },
           allowAllValue: false,
           allowMultiple: false,
@@ -972,8 +1097,8 @@
           plugin: {
             kind: 'PrometheusPromQLVariable',
             spec: {
-              expr: 'count by (parsed__host) (count_over_time(waf:status_code:1m[$__range]))',
-              labelName: 'parsed__host',
+              expr: 'group by (host) (caddy_http_request_duration_seconds_count{server="waf", host!="_other"})',
+              labelName: 'host',
             },
           },
           name: 'host',
@@ -981,7 +1106,7 @@
       },
     ],
     annotations: [],
-    duration: '6h',
+    duration: '3h',
     timezone: 'local',
     refreshInterval: '60s',
     datasources: {},

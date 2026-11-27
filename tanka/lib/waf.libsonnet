@@ -3,6 +3,126 @@
   local s = v1.service,
   local c = v1.container,
   local d = $.k.apps.v1.deployment,
+  local servers = std.extVar('secrets').waf.server,
+  local serverOpt(name, key, default) = std.get(servers[name], key, default),
+  local caddy_config =
+    local corazaDirectives(name) = std.join('\n', [
+      'Include @coraza.conf-recommended',
+      'Include @crs-setup.conf.example',
+      'SecRuleEngine On',
+      'SecRequestBodyAccess On',
+      'SecResponseBodyAccess On',
+      'SecUploadKeepFiles Off',
+      'SecAuditEngine On',
+      'SecDebugLogLevel 0',
+      'SecAuditLogParts ABIJDEFHZ',
+      'SecAuditEngine RelevantOnly',
+      'SecAuditLogFormat JSON',
+      'SecAuditLog /dev/stdout',
+      'SecRequestBodyLimit 20971520',
+      'SecRequestBodyNoFilesLimit 131072',
+      'SecRequestBodyLimitAction ProcessPartial',
+      'SecResponseBodyLimit 1048576',
+      'SecPcreMatchLimit 100000',
+      'SecPcreMatchLimitRecursion 100000',
+      'SecAction "id:900000,phase:1,nolog,pass,t:none,setvar:tx.blocking_paranoia_level=1,setvar:tx.detection_paranoia_level=1"',
+      'SecAction "id:900110,phase:1,nolog,pass,t:none,setvar:tx.inbound_anomaly_score_threshold=5,setvar:tx.outbound_anomaly_score_threshold=4"',
+    ] + std.get(servers[name], 'rules_before', []) + [
+      'Include @owasp_crs/*.conf',
+    ] + std.get(servers[name], 'rules', []));
+    local geoGate(name) =
+      if std.get(servers[name], 'geo', null) == null then []
+      else [{
+        match: [{ not: [
+          { geoip_country: { db: '/usr/share/GeoIP/GeoLite2-Country.mmdb' } + servers[name].geo },
+        ] }],
+        handle: [
+          { handler: 'log_append', key: 'geo_country', value: '{geoip.country}' },
+          { handler: 'log_append', key: 'block_reason', value: 'geo-country' },
+          { handler: 'static_response', status_code: 403 },
+        ],
+        terminal: true,
+      }];
+    local vhost(name) = {
+      match: [{ host: [servers[name].domain] }],
+      terminal: true,
+      handle: [{
+        handler: 'subroute',
+        routes: geoGate(name) + [{ handle: [
+          { handler: 'log_append', key: 'geo_country', value: '{geoip.country}' },
+          // { handler: 'timeouts', read_timeout: serverOpt(name, 'client_read_timeout', '15s'), write_timeout: serverOpt(name, 'client_write_timeout', '15s') },
+          { handler: 'request_body', max_size: serverOpt(name, 'client_request_body', 1048576) },
+          { handler: 'rate_limit', rate_limits: {
+            [name + '_burst']: { key: '{http.request.remote.host}', window: '1s', max_events: serverOpt(name, 'req_burst', 15) },
+            [name + '_sustained']: { key: '{http.request.remote.host}', window: '60s', max_events: serverOpt(name, 'req_sustained', 300) },
+          } },
+          { handler: 'waf', load_owasp_crs: true, directives: corazaDirectives(name) },
+          {
+            handler: 'reverse_proxy',
+            upstreams: [{ dial: 'traefik.traefik-system.svc.cluster.local:443' }],
+            headers: { request: {
+              set: {
+                Host: ['{http.request.host}'],
+                'X-Forwarded-For': ['{http.request.remote.host}'],
+                'X-Forwarded-Proto': ['{http.request.scheme}'],
+                'X-Forwarded-Port': ['{http.request.local.port}'],
+              },
+              delete: ['Proxy'],
+            } },
+            transport: {
+              protocol: 'http',
+              tls: { insecure_skip_verify: true },
+              dial_timeout: serverOpt(name, 'proxy_dial_timeout', '5s'),
+              read_timeout: serverOpt(name, 'proxy_read_timeout', '30s'),
+              write_timeout: serverOpt(name, 'proxy_write_timeout', '30s'),
+            },
+          },
+        ] }],
+      }],
+    };
+    {
+      admin: { disabled: true },
+      storage: { module: 'file_system', root: '/tmp/caddy' },
+      logging: { logs: {
+        default: { level: 'INFO', encoder: { format: 'json' }, exclude: ['http.handlers.waf'] },
+        waf: { level: 'INFO', encoder: { format: 'json' }, include: ['http.handlers.waf'] },
+      } },
+      apps: {
+        http: {
+          metrics: { per_host: true },
+          servers: {
+            waf: {
+              listen: [':443'],
+              automatic_https: { disable: true },
+              read_header_timeout: '5s',
+              idle_timeout: '60s',
+              logs: {},
+              tls_connection_policies: [{ protocol_min: 'tls1.3' }],
+              routes: [{
+                handle: [
+                  { handler: 'headers', response: { deferred: true, delete: ['Server', 'X-Powered-By', 'Via'] } },
+                  { handler: 'subroute', routes: [vhost(name) for name in std.objectFields(servers)] },
+                  { handler: 'log_append', key: 'block_reason', value: 'unconfigured-host' },
+                  { handler: 'static_response', status_code: 403 },
+                ],
+              }],
+            },
+            health: {
+              listen: [':80'],
+              automatic_https: { disable: true },
+              routes: [
+                { match: [{ path: ['/healthz'] }], handle: [{ handler: 'static_response', status_code: 200, body: 'OK' }] },
+                { match: [{ path: ['/metrics'] }], handle: [{ handler: 'metrics' }] },
+              ],
+            },
+          },
+        },
+        tls: { certificates: { load_files: [
+          { certificate: cert.dir + '/tls.crt', key: cert.dir + '/tls.key' }
+          for cert in $.waf.certs_sorted
+        ] } },
+      },
+    },
   cilium+: {
     policy+: {
       traefik+: {
@@ -10,30 +130,11 @@
           { fromEndpoints: [{ matchLabels: { 'app.kubernetes.io/name': 'waf', 'io.kubernetes.pod.namespace': 'home-infra' } }], toPorts: [{ ports: [{ port: '8443', protocol: 'TCP' }] }] },
         ],
       },
-    },
-  },
-  logging+: {
-    rules+:: [
-      {
-        name: 'waf',
-        interval: '1m',
-        rules: [
-          {
-            record: 'waf:status_code:1m',
-            expr: '_time:1m kubernetes__container_name: "waf" | stats by (parsed__code, parsed__host, parsed__method) count() as log_count',
-          },
+      'victoria-metrics-single'+: {
+        egress+:: [
+          { toEndpoints: [{ matchLabels: { 'app.kubernetes.io/name': 'waf', 'io.kubernetes.pod.namespace': 'home-infra' } }], toPorts: [{ ports: [{ port: '80', protocol: 'TCP' }] }] },
         ],
       },
-    ],
-    parsers+:: {
-      waf: |||
-        [PARSER]
-            name waf
-            format regex
-            regex ^(?<remote_addr>[^ ]*)\/(?<http_x_forwarded_for>[^ ]*) - (?<host>[^ ]*) (?<user>[^ ]*) \[(?<time>[^\]]*)\] "(?<method>\S+)(?: +(?<path>[^\"]*?)(?: +\S*)?)?" (?<code>[^ ]*) (?<size>[^ ]*) (?:"(?<request_filename>[^\"]*)" "(?<referer>[^\"]*)" "(?<agent>[^\"]*)")
-            time_key time
-            time_format %d/%b/%Y:%H:%M:%S %z
-      |||,
     },
   },
   monitoring+: {
@@ -43,141 +144,51 @@
         rules: [
           {
             alert: 'WAF5XXErrors',
-            expr: 'sum by (parsed__host) (waf:status_code:1m{parsed__code=~"5..", parsed__host=~".*[a-z]+?"}) / sum by (parsed__host) (waf:status_code:1m) > 0.05',
+            expr: 'sum by (host) (rate(caddy_http_request_duration_seconds_count{server="waf", code=~"5.."}[5m])) / sum by (host) (rate(caddy_http_request_duration_seconds_count{server="waf"}[5m])) > 0.05',
             labels: { service: 'waf', severity: 'info' },
-            annotations: {
-              summary: '5XX error codes observed on WAF for {{ index $labels "parsed__host" }}',
-            },
+            annotations: { summary: '5XX error ratio on waf for {{ $labels.host }}' },
           },
           {
             alert: 'WAF4XXErrors',
-            expr: 'sum by (parsed__host) (waf:status_code:1m{parsed__code=~"4(0[0-3]|0[5-9]|[1-9][0-9])", parsed__host=~".*[a-z]+?"}) / sum by (parsed__host) (waf:status_code:1m) > 0.1 and sum by (parsed__host) (waf:status_code:1m) > 50',
+            expr: 'sum by (host) (rate(caddy_http_request_duration_seconds_count{server="waf", code=~"4(0[0-3]|0[5-9]|[1-9][0-9])"}[5m])) / sum by (host) (rate(caddy_http_request_duration_seconds_count{server="waf"}[5m])) > 0.1 and sum by (host) (rate(caddy_http_request_duration_seconds_count{server="waf"}[5m])) > 0.1',
             labels: { service: 'waf', severity: 'info' },
-            annotations: {
-              summary: '4XX error codes observed on WAF for {{ index $labels "parsed__host" }}',
-            },
+            annotations: { summary: '4XX error ratio on waf for {{ $labels.host }}' },
           },
         ],
       },
     ],
   },
-  falco+: {
-    exception+:: {
-      waf: {
-        'waf-modsecurity-wordexp-shell-exception.yaml': std.manifestYamlDoc([
-          {
-            rule: 'Run shell untrusted',
-            condition: std.format('and not (container.image.repository=registry.%s/waf-modsecurity and proc.pname=nginx and proc.exepath=/bin/busybox and proc.name=sh and proc.cmdline startswith \'sh -c eval "printf %%s\\\\\\\\\\\\\\\\0 x $1 $2" sh \' and proc.cmdline endswith " 2>/dev/null")', std.extVar('secrets').domain),
-            override: {
-              condition: 'append',
-            },
-          },
-        ]),
-        'incubating-waf-modsecurity-setuid-exception.yaml': std.manifestYamlDoc([
-          {
-            macro: 'user_known_non_sudo_setuid_conditions',
-            condition: std.format('or (container.image.repository=registry.%s/waf-modsecurity and container.name=waf-init and evt.arg.uid=nginx and proc.exepath=/bin/busybox)', std.extVar('secrets').domain),
-            override: {
-              condition: 'append',
-            },
-          },
-        ]),
-      },
-    },
-  },
   waf: {
+    certs:: [
+      {
+        secret: std.strReplace(std.split(servers[server_name].cert_dir, '/')[2], '.', '-') + '-tls',
+        dir: servers[server_name].cert_dir,
+      }
+      for server_name in std.objectFields(servers)
+    ],
+    certs_sorted:: std.uniq(std.sort($.waf.certs, function(x) x.dir), function(x) x.dir),
     network_policy: $._custom.cilium_network_policy.new(
       'waf',
       'home-infra',
       { matchLabels: { 'app.kubernetes.io/name': 'waf' } },
       ingress=[
+        { fromEntities: ['world'], toPorts: [{ ports: [{ port: '443', protocol: 'TCP' }] }] },
         {
-          fromEntities: ['world'],
-          toPorts: [
-            { ports: [{ port: '443', protocol: 'TCP' }] },
-          ],
+          fromEndpoints: [{ matchLabels: { 'app.kubernetes.io/name': 'victoria-metrics-single', 'io.kubernetes.pod.namespace': 'monitoring' } }],
+          toPorts: [{ ports: [{ port: '80', protocol: 'TCP' }] }],
         },
       ],
       egress=[
         {
-          toEndpoints: [
-            { matchLabels: { 'app.kubernetes.io/name': 'coredns', 'io.kubernetes.pod.namespace': 'kube-system' } },
-          ],
-          toPorts: [
-            { ports: [{ port: '53', protocol: 'ANY' }], rules: { dns: [{ matchPattern: '*' }] } },
-          ],
+          toEndpoints: [{ matchLabels: { 'app.kubernetes.io/name': 'coredns', 'io.kubernetes.pod.namespace': 'kube-system' } }],
+          toPorts: [{ ports: [{ port: '53', protocol: 'ANY' }], rules: { dns: [{ matchPattern: '*' }] } }],
         },
         {
-          toEndpoints: [
-            { matchLabels: { 'app.kubernetes.io/name': 'traefik', 'io.kubernetes.pod.namespace': 'traefik-system' } },
-          ],
-          toPorts: [
-            { ports: [{ port: '8443', protocol: 'TCP' }] },
-          ],
+          toEndpoints: [{ matchLabels: { 'app.kubernetes.io/name': 'traefik', 'io.kubernetes.pod.namespace': 'traefik-system' } }],
+          toPorts: [{ ports: [{ port: '8443', protocol: 'TCP' }] }],
         },
       ],
     ),
-    zone_snippet:: |||
-      limit_req_zone $binary_remote_addr zone=req_%(zone)s:1m rate=%(req_rate)s;
-      limit_conn_zone $binary_remote_addr zone=conn_%(zone)s:1m;
-    |||,
-    zones:: [
-      $.waf.zone_snippet % { zone: server_name, req_rate: std.get(std.extVar('secrets').waf.server[server_name], 'req_rate', '15r/s') }
-      for server_name in std.objectFields(std.extVar('secrets').waf.server)
-    ],
-    nginx_snippet:: |||
-      server {
-          listen 443 ssl;
-          http2 on;
-          server_name %(domain)s;
-          limit_req zone=req_%(zone)s burst=%(req_burst)s nodelay;
-          limit_conn conn_%(zone)s %(conn_limit)s;
-          client_header_timeout %(client_header_timeout)s;
-          client_body_timeout %(client_body_timeout)s;
-          send_timeout %(send_timeout)s;
-          resolver %(resolver)s valid=30s;
-          set $upstream https://%(upstream)s;
-          ssl_certificate %(cert_dir)s/tls.crt;
-          ssl_certificate_key %(cert_dir)s/tls.key;
-          ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:DHE-RSA-AES128-GCM-SHA256:DHE-RSA-AES256-GCM-SHA384;
-          ssl_prefer_server_ciphers on;
-          ssl_protocols TLSv1.3;
-          ssl_verify_client off;
-          modsecurity_rules '
-            %(server_rules)s
-          ';
-          location / {
-            client_max_body_size %(client_max_body_size)s;
-            proxy_set_header Host $host;
-            proxy_set_header Proxy "";
-            proxy_set_header Upgrade $http_upgrade;
-            proxy_set_header Connection $connection_upgrade;
-            proxy_set_header X-Forwarded-For $remote_addr;
-            proxy_set_header X-Forwarded-Port $server_port;
-            proxy_set_header X-Forwarded-Proto $scheme;
-            proxy_http_version 1.1;
-            proxy_buffering off;
-            proxy_connect_timeout %(proxy_connect_timeout)s;
-            proxy_read_timeout %(proxy_read_timeout)s;
-            proxy_send_timeout %(proxy_send_timeout)s;
-            proxy_redirect off;
-            proxy_pass_header Authorization;
-            proxy_pass $upstream;
-          }
-      }
-    |||,
-    nginx_config:: [
-      $.waf.nginx_snippet % { domain: std.extVar('secrets').waf.server[server_name].domain, upstream: 'traefik.traefik-system.svc.cluster.local', resolver: $.coredns.kubelet_cluster_dns, server_rules: std.join('\n', std.extVar('secrets').waf.server[server_name].rules), proxy_connect_timeout: std.get(std.extVar('secrets').waf.server[server_name], 'proxy_connect_timeout', '5s'), proxy_read_timeout: std.get(std.extVar('secrets').waf.server[server_name], 'proxy_read_timeout', '30s'), proxy_send_timeout: std.get(std.extVar('secrets').waf.server[server_name], 'proxy_send_timeout', '30s'), cert_dir: std.extVar('secrets').waf.server[server_name].cert_dir, req_burst: std.get(std.extVar('secrets').waf.server[server_name], 'req_burst', '60'), conn_limit: std.get(std.extVar('secrets').waf.server[server_name], 'conn_limit', '50'), client_max_body_size: std.get(std.extVar('secrets').waf.server[server_name], 'client_max_body_size', '1m'), zone: server_name, client_header_timeout: std.get(std.extVar('secrets').waf.server[server_name], 'client_header_timeout', '5s'), client_body_timeout: std.get(std.extVar('secrets').waf.server[server_name], 'client_body_timeout', '15s'), send_timeout: std.get(std.extVar('secrets').waf.server[server_name], 'send_timeout', '15s') }
-      for server_name in std.objectFields(std.extVar('secrets').waf.server)
-    ],
-    certs:: [
-      {
-        secret: std.strReplace(std.split(std.extVar('secrets').waf.server[server_name].cert_dir, '/')[2], '.', '-') + '-tls',
-        dir: std.extVar('secrets').waf.server[server_name].cert_dir,
-      }
-      for server_name in std.objectFields(std.extVar('secrets').waf.server)
-    ],
-    certs_sorted:: std.uniq(std.sort($.waf.certs, function(x) x.dir), function(x) x.dir),
     service: s.new(
                'waf',
                { 'app.kubernetes.io/name': 'waf' },
@@ -189,9 +200,7 @@
              + s.spec.withType('LoadBalancer')
              + s.spec.withExternalTrafficPolicy('Local')
              + s.spec.withPublishNotReadyAddresses(false),
-    config: v1.configMap.new('waf-config', {
-              'waf.conf': std.join('\n', $.waf.zones + $.waf.nginx_config),
-            })
+    config: v1.configMap.new('waf-config', { 'caddy.json': std.manifestJsonEx(caddy_config, '  ') })
             + v1.configMap.metadata.withNamespace('home-infra'),
     deployment: d.new('waf',
                       1,
@@ -204,27 +213,25 @@
                           v1.volumeMount.new(cert.secret, cert.dir)
                           for cert in $.waf.certs_sorted
                         ])
-                        + c.resources.withRequests({ memory: '256Mi', cpu: '100m' })
-                        + c.resources.withLimits({ memory: '256Mi', cpu: '100m' })
+                        + c.resources.withRequests({ memory: '200M', cpu: '150m' })
+                        + c.resources.withLimits({ memory: '200M', cpu: '150m' })
+                        + c.securityContext.withRunAsNonRoot(true)
+                        + c.securityContext.withRunAsUser(65532)
                         + c.securityContext.withAllowPrivilegeEscalation(false)
                         + c.securityContext.withReadOnlyRootFilesystem(true)
                         + c.securityContext.capabilities.withAdd(['NET_BIND_SERVICE'])
                         + c.securityContext.capabilities.withDrop('all')
                         + c.livenessProbe.httpGet.withPath('/healthz')
                         + c.livenessProbe.httpGet.withPort('http')
-                        + c.livenessProbe.httpGet.withHttpHeaders([{ name: 'Host', value: 'localhost' }])
-                        + c.livenessProbe.withInitialDelaySeconds(30)
+                        + c.livenessProbe.withInitialDelaySeconds(10)
                         + c.livenessProbe.withPeriodSeconds(10)
                         + c.livenessProbe.withTimeoutSeconds(2),
                       ],
                       { 'app.kubernetes.io/name': 'waf' })
-                + d.configVolumeMount('waf-config', '/nginx/conf.d', {})
-                + d.emptyVolumeMount('etc-nginx', '/etc/nginx', volumeMixin=v1.volume.emptyDir.withSizeLimit('50M'))
-                + d.emptyVolumeMount('etc-modsecurity', '/etc/modsecurity.d', volumeMixin=v1.volume.emptyDir.withSizeLimit('50M'))
+                + d.configVolumeMount('waf-config', '/etc/caddy', {})
                 + d.emptyVolumeMount('tmp', '/tmp', volumeMixin=v1.volume.emptyDir.withSizeLimit('5G'))
                 + d.spec.strategy.withType('RollingUpdate')
                 + d.metadata.withNamespace('home-infra')
-                + d.spec.template.metadata.withAnnotations({ 'fluentbit.io/parser': 'waf' })
                 + d.spec.template.spec.withTerminationGracePeriodSeconds(3)
                 + d.spec.template.spec.withVolumesMixin([
                   v1.volume.fromSecret(cert.secret, cert.secret)
@@ -232,34 +239,7 @@
                 ])
                 + d.spec.template.spec.securityContext.seccompProfile.withType('RuntimeDefault')
                 + d.spec.template.spec.withAutomountServiceAccountToken(false)
-                + d.metadata.withAnnotationsMixin({ 'reloader.stakater.com/auto': 'true' })
-                + d.spec.template.spec.withInitContainers([
-                  c.new('waf-init', $._version.waf.image)
-                  + c.withImagePullPolicy('IfNotPresent')
-                  + c.withCommand(['/init.sh'])
-                  + c.withEnvMap({
-                    TZ: $._config.tz,
-                    PARANOIA: '4',
-                    ANOMALY_INBOUND: '5',
-                    ANOMALY_OUTBOUND: '4',
-                    MODSEC_REQ_BODY_LIMIT: '20971520',
-                    MODSEC_REQ_BODY_LIMIT_ACTION: 'ProcessPartial',
-                    ALLOWED_METHODS: 'GET HEAD POST OPTIONS DELETE REPORT PROPFIND CHECKOUT COPY DELETE LOCK MERGE MKACTIVITY MKCOL MOVE PROPPATCH PUT UNLOCK',
-                  })
-                  + c.withVolumeMountsMixin([
-                    v1.volumeMount.new('etc-nginx', '/etc/nginx'),
-                    v1.volumeMount.new('etc-modsecurity', '/etc/modsecurity.d'),
-                    v1.volumeMount.new('tmp', '/tmp'),
-                    v1.volumeMount.new('waf-config', '/nginx/conf.d'),
-                  ] + [
-                    v1.volumeMount.new(cert.secret, cert.dir)
-                    for cert in $.waf.certs_sorted
-                  ])
-                  + c.resources.withRequests({ memory: '64Mi', cpu: '50m' })
-                  + c.resources.withLimits({ memory: '64Mi', cpu: '50m' })
-                  + c.securityContext.withAllowPrivilegeEscalation(false)
-                  + c.securityContext.withReadOnlyRootFilesystem(true)
-                  + c.securityContext.capabilities.withDrop('all'),
-                ]),
+                + d.spec.template.metadata.withAnnotations({ 'prometheus.io/scrape': 'true', 'prometheus.io/port': '80' })
+                + d.metadata.withAnnotationsMixin({ 'reloader.stakater.com/auto': 'true' }),
   },
 }
