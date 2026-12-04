@@ -10,6 +10,7 @@ brew install esolitos/ipa/sshpass
 brew install sops
 brew install pint
 brew install trivy
+brew install dnscontrol
 ```
 
 ## Cluster deployment from scratch

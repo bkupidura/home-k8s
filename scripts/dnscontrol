@@ -1,0 +1,8 @@
+#!/bin/bash
+DNS=$(cd "$(dirname "$0")/../dns" && pwd)
+CMD=$1; shift
+case ${CMD} in
+  check|print-ir) CREDS="" ;;
+  *) CREDS="--creds '!sops -d ${DNS}/creds.enc'" ;;
+esac
+sops exec-file --no-fifo ${DNS}/dnsconfig.enc "dnscontrol ${CMD} --config {} ${CREDS} $*"
