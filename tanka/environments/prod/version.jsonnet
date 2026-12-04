@@ -45,7 +45,7 @@
       chart: '1.12.1',  // todo
     },
     restic: {
-      image: 'restic/restic:0.19.1',
+      image: 'restic/restic:0.20.0',
     },
     traefik: {
       chart: '42.4.1',
@@ -87,15 +87,15 @@
     mariadb: {
       cache: [
         {
-          source: 'mariadb:12.3.3',
-          destination: std.format('registry.%s/mariadb:12.3.3', std.extVar('secrets').domain),
+          source: 'mariadb:12.3.4',
+          destination: std.format('registry.%s/mariadb:12.3.4', std.extVar('secrets').domain),
         },
         {
           source: 'prom/mysqld-exporter:v0.21.0',
           destination: std.format('registry.%s/mysqld-exporter:v0.21.0', std.extVar('secrets').domain),
         },
       ],
-      image: std.format('registry.%s/mariadb:12.3.3', std.extVar('secrets').domain),
+      image: std.format('registry.%s/mariadb:12.3.4', std.extVar('secrets').domain),
       metrics: std.format('registry.%s/mysqld-exporter:v0.21.0', std.extVar('secrets').domain),
     },
     broker_ha: {
@@ -219,7 +219,7 @@
           destination: std.format('registry.%s/kube-state-metrics:v2.20.0', std.extVar('secrets').domain),
         },
       ],
-      chart: '9.0.1',
+      chart: '9.1.1',
       registry: std.format('registry.%s', std.extVar('secrets').domain),
       repository: 'kube-state-metrics',
       tag: 'v2.20.0',
@@ -227,24 +227,24 @@
     node_exporter: {
       cache: [
         {
-          source: 'quay.io/prometheus/node-exporter:v1.12.1',
-          destination: std.format('registry.%s/node-exporter:v1.12.1', std.extVar('secrets').domain),
+          source: 'quay.io/prometheus/node-exporter:v1.13.1',
+          destination: std.format('registry.%s/node-exporter:v1.13.1', std.extVar('secrets').domain),
         },
       ],
-      chart: '5.1.0',
+      chart: '6.0.0',
       registry: std.format('registry.%s', std.extVar('secrets').domain),
       repository: 'node-exporter',
-      tag: 'v1.12.1',
+      tag: 'v1.13.1',
     },
     fluentbit: {
       cache: [
         {
-          source: 'cr.fluentbit.io/fluent/fluent-bit:5.2.0',
-          destination: std.format('registry.%s/fluent-bit:5.2.0', std.extVar('secrets').domain),
+          source: 'cr.fluentbit.io/fluent/fluent-bit:5.2.1',
+          destination: std.format('registry.%s/fluent-bit:5.2.1', std.extVar('secrets').domain),
         },
       ],
-      chart: '0.58.3',
-      image: std.format('registry.%s/fluent-bit:5.2.0', std.extVar('secrets').domain),
+      chart: '0.59.0',
+      image: std.format('registry.%s/fluent-bit:5.2.1', std.extVar('secrets').domain),
     },
     victoria_metrics: {
       cache: [
@@ -444,11 +444,11 @@
     generic_device_plugin: {
       cache: [
         {
-          source: 'squat/generic-device-plugin:0.2.0',
-          destination: std.format('registry.%s/generic-device-plugin:0.2.0', std.extVar('secrets').domain),
+          source: 'squat/generic-device-plugin:0ae0011',
+          destination: std.format('registry.%s/generic-device-plugin:0ae0011', std.extVar('secrets').domain),
         },
       ],
-      image: std.format('registry.%s/generic-device-plugin:0.2.0', std.extVar('secrets').domain),
+      image: std.format('registry.%s/generic-device-plugin:0ae0011', std.extVar('secrets').domain),
     },
     falco: {
       chart: '9.2.2',
