@@ -99,6 +99,14 @@
               summary: 'There is no defined actions for dead-man-hand for Victoria Metrics',
             },
           },
+          {
+            alert: 'AlertmanagerNotificationFailure',
+            expr: 'delta(alertmanager_notifications_failed_total[1h]) != 0',
+            labels: { service: 'alertmanager', severity: 'critical' },
+            annotations: {
+              summary: 'Alertmanager unable to send notification for {{ $labels.integration }} integration',
+            },
+          },
         ],
       },
     ],
@@ -795,6 +803,7 @@
         {
           fromEndpoints: [
             { matchLabels: { 'app.kubernetes.io/name': 'victoria-metrics-alert', 'io.kubernetes.pod.namespace': 'monitoring' } },
+            { matchLabels: { 'app.kubernetes.io/name': 'victoria-metrics-single', 'io.kubernetes.pod.namespace': 'monitoring' } },
           ],
           toPorts: [
             { ports: [{ port: '9093', protocol: 'TCP' }] },
@@ -863,6 +872,8 @@
       },
       podAnnotations: {
         'fluentbit.io/parser': 'logfmt',
+        'prometheus.io/scrape': 'true',
+        'prometheus.io/port': '9093',
       },
       securityContext: {
         allowPrivilegeEscalation: false,

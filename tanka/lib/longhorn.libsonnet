@@ -198,7 +198,7 @@
             { matchLabels: { app: 'longhorn-manager', 'io.kubernetes.pod.namespace': 'longhorn-system' } },
           ],
           toPorts: [
-            { ports: [{ port: '9502', protocol: 'TCP' }] },
+            { ports: [{ port: '9500', protocol: 'TCP' }, { port: '9502', protocol: 'TCP' }] },
           ],
         },
         {
@@ -225,6 +225,14 @@
             { ports: [{ port: '9500', protocol: 'TCP' }] },
           ],
         },
+        {
+          fromEndpoints: [
+            { matchLabels: { app: 'longhorn-driver-deployer', 'io.kubernetes.pod.namespace': 'longhorn-system' } },
+          ],
+          toPorts: [
+            { ports: [{ port: '9500', protocol: 'TCP' }] },
+          ],
+        },
       ],
       egress=[
         {
@@ -246,7 +254,7 @@
             { matchLabels: { 'longhorn.io/component': 'instance-manager', 'io.kubernetes.pod.namespace': 'longhorn-system' } },
           ],
           toPorts: [
-            { ports: [{ port: '8501', protocol: 'TCP' }, { port: '8503', protocol: 'TCP' }] },
+            { ports: [{ port: '8500', protocol: 'TCP' }, { port: '8501', protocol: 'TCP' }, { port: '8502', protocol: 'TCP' }, { port: '8503', protocol: 'TCP' }] },
           ],
         },
         {
@@ -254,7 +262,7 @@
             { matchLabels: { app: 'longhorn-manager', 'io.kubernetes.pod.namespace': 'longhorn-system' } },
           ],
           toPorts: [
-            { ports: [{ port: '9502', protocol: 'TCP' }] },
+            { ports: [{ port: '9500', protocol: 'TCP' }, { port: '9502', protocol: 'TCP' }] },
           ],
         },
       ],
@@ -302,7 +310,7 @@
             { matchLabels: { app: 'longhorn-manager', 'io.kubernetes.pod.namespace': 'longhorn-system' } },
           ],
           toPorts: [
-            { ports: [{ port: '8501', protocol: 'TCP' }, { port: '8503', protocol: 'TCP' }] },
+            { ports: [{ port: '8500', protocol: 'TCP' }, { port: '8501', protocol: 'TCP' }, { port: '8502', protocol: 'TCP' }, { port: '8503', protocol: 'TCP' }] },
           ],
         },
         {

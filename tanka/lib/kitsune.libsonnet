@@ -221,8 +221,8 @@
                           KITSUNE_CONFIG: '/config/config.yaml',
                         })
                         + c.withEnvFrom(v1.envFromSource.secretRef.withName('kitsune-secrets'))
-                        + c.resources.withRequests({ memory: '80M', cpu: '45m' })
-                        + c.resources.withLimits({ memory: '200M', cpu: '90m' })
+                        + c.resources.withRequests({ memory: '80M', cpu: '75m' })
+                        + c.resources.withLimits({ memory: '200M', cpu: '150m' })
                         + c.securityContext.withAllowPrivilegeEscalation(false)
                         + c.securityContext.withReadOnlyRootFilesystem(true)
                         + c.securityContext.withRunAsNonRoot(true)

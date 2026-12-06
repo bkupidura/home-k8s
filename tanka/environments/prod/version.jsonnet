@@ -336,16 +336,6 @@
     reloader: {
       chart: '2.2.20',
     },
-    democratic_csi: {
-      cache: [
-        {
-          source: 'docker.io/democraticcsi/democratic-csi:v1.9.5',
-          destination: std.format('registry.%s/democratic-csi:v1.9.5', std.extVar('secrets').domain),
-        },
-      ],
-      chart: '0.15.1',
-      image: std.format('registry.%s/democratic-csi:v1.9.5', std.extVar('secrets').domain),
-    },
     bazarr: {
       cache: [
         {

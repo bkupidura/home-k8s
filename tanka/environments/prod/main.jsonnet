@@ -18,7 +18,6 @@
 (import 'chrony.libsonnet') +
 (import 'falco.libsonnet') +
 (import 'generic-device-plugin.libsonnet') +
-(import 'democratic-csi.libsonnet') +
 (import 'victoriametrics.libsonnet') +
 (import 'victorialogs.libsonnet') +
 (import 'nut.libsonnet') +

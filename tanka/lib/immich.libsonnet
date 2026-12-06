@@ -321,6 +321,7 @@
                                ),
                              ],
                              { 'app.kubernetes.io/name': 'immich' })
+                       + d.metadata.withAnnotations({ 'reloader.stakater.com/auto': 'true' })
                        + d.spec.template.spec.withNodeSelector({ video_processing: 'true' })
                        + d.pvcVolumeMount('immich-data', '/usr/src/app/upload', false, {})
                        + d.spec.strategy.withType('Recreate')
