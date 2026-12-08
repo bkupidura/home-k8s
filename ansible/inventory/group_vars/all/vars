@@ -43,6 +43,11 @@ k3s:
     - "--kubelet-arg"
     - "node-status-max-images=-1"
     - "--secrets-encryption"
+  users:
+    - name: bartosz
+      default: true
+      bindings:
+        - cluster_role: cluster-admin
 cilium:
   cli_version: "v0.20.3"
   version: "1.20.5"

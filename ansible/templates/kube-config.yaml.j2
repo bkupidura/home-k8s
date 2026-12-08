@@ -1,0 +1,27 @@
+{% set kube_user = (users | selectattr('default', 'defined') | selectattr('default') | first).name %}
+apiVersion: v1
+kind: Config
+clusters:
+  - name: default
+    cluster:
+      server: {{ server }}
+      certificate-authority-data: {{ ca_data }}
+users:
+  - name: {{ kube_user }}
+    user:
+      exec:
+        apiVersion: client.authentication.k8s.io/v1
+        command: scripts/kube-token
+        args:
+          - kube-system/{{ kube_user }}
+          - 1h
+{% for node in nodes %}
+          - root@{{ node }}
+{% endfor %}
+        interactiveMode: IfAvailable
+contexts:
+  - name: default
+    context:
+      cluster: default
+      user: {{ kube_user }}
+current-context: default

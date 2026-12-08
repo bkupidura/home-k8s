@@ -51,6 +51,15 @@
         weekday: "{{ cert_rotate_weekday }}"
         job: "/usr/sbin/k3s-cert-rotate.sh"
       become: true
+    - name: Deploy kube-users manifest
+      vars:
+        users: "{{ k3s.users }}"
+        create:
+          custom-kube-users-manifest:
+            dst: /var/lib/rancher/k3s/server/manifests/kube-users.yaml
+            src: "../templates/kube-users.yaml.j2"
+            permission: "0644"
+      include_tasks: tasks/custom_files.yaml
 
 - name: Configre k8s master primary (k3s)
   hosts: k8s_master_primary
@@ -103,12 +112,23 @@
       - operation is defined
       - operation == 'deploy'
 
-    - name: Fetch kube-config
-      fetch:
-        src: /etc/rancher/k3s/k3s.yaml
-        dest: ../../kube-config.yaml
-        flat: true
+    - name: Read k3s server CA
+      slurp:
+        src: /var/lib/rancher/k3s/server/tls/server-ca.crt
+      register: kube_server_ca
       become: true
+
+    - name: Render kube-config
+      vars:
+        users: "{{ k3s.users }}"
+        server: "https://{{ inventory_hostname }}:6443"
+        ca_data: "{{ kube_server_ca.content }}"
+        nodes: "{{ groups['k8s_master_primary'] + groups['k8s_master'] }}"
+      template:
+        src: ../templates/kube-config.yaml.j2
+        dest: ../../kube-config.yaml
+        mode: "0644"
+      delegate_to: localhost
 
 - name: Configre k8s master (k3s)
   hosts: k8s_master

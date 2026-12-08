@@ -1,0 +1,63 @@
+#!/usr/bin/python3 -I
+"""kubectl exec credential plugin: get a ServiceAccount token over SSH and cache it until expiry.
+
+usage: kube-token NAMESPACE/SERVICEACCOUNT DURATION HOST [HOST...]
+
+The token is created with `k3s kubectl create token` on the first reachable HOST and cached in
+~/.kube/cache/kube-token/NAMESPACE_SERVICEACCOUNT.json. A lock makes parallel kubectl calls
+share one token.
+"""
+import base64, fcntl, json, os, subprocess, sys, time
+
+MARGIN = 300  # get a new token this many seconds before the cached one expires
+RETRY_WINDOW = 15  # same kubectl calling again within this window means the token was rejected
+CACHE_DIR = os.path.expanduser("~/.kube/cache/kube-token")
+
+
+def create_token(sa, duration, hosts):
+    ns, name = sa.split("/")
+    cmd = f"k3s kubectl -n {ns} create token {name} --duration={duration}"
+    for host in hosts:
+        r = subprocess.run(["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", host, cmd],
+                           capture_output=True, text=True)
+        if r.returncode == 0:
+            return r.stdout.strip()
+        print(f"kube-token: {host}: {r.stderr.strip()}", file=sys.stderr)
+    sys.exit("kube-token: no host could create a token")
+
+
+def token_exp(token):
+    payload = token.split(".")[1]
+    return json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))["exp"]
+
+
+def main():
+    if len(sys.argv) < 4:
+        sys.exit(__doc__)
+    sa, duration, hosts = sys.argv[1], sys.argv[2], sys.argv[3:]
+    os.makedirs(CACHE_DIR, mode=0o700, exist_ok=True)
+    path = os.path.join(CACHE_DIR, sa.replace("/", "_") + ".json")
+
+    with open(path + ".lock", "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        now, parent = time.time(), os.getppid()
+        try:
+            with open(path) as f:
+                cache = json.load(f)
+        except (OSError, ValueError):
+            cache = None
+        # client-go calls the plugin again from the same process when the token gets a 401
+        if (cache is None or cache["exp"] - now <= MARGIN
+                or (cache["parent"] == parent and now - cache["time"] < RETRY_WINDOW)):
+            token = create_token(sa, duration, hosts)
+            cache = {"token": token, "exp": token_exp(token)}
+        cache["parent"], cache["time"] = parent, now
+        with open(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
+            json.dump(cache, f)
+
+    exp = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(cache["exp"] - MARGIN))
+    json.dump({"apiVersion": "client.authentication.k8s.io/v1", "kind": "ExecCredential",
+               "status": {"token": cache["token"], "expirationTimestamp": exp}}, sys.stdout)
+
+
+main()
