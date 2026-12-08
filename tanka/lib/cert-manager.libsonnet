@@ -31,11 +31,37 @@
         name: 'cert-manager',
         rules: [
           {
-            alert: 'CertInvalidShortly',
-            expr: '(certmanager_certificate_expiration_timestamp_seconds - time()) / 60 / 60 / 24 < 29',
-            labels: { service: 'certmanager', severity: 'info' },
+            alert: 'CertRenewalOverdue',
+            expr: 'time() - certmanager_certificate_renewal_timestamp_seconds > 2 * 24 * 60 * 60',
+            labels: { service: 'certmanager', severity: 'warning' },
             annotations: {
-              summary: 'Certificate will expire soon',
+              summary: 'Certificate {{ $labels.name }} was not renewed within 2 days of its planned renewal time',
+            },
+          },
+          {
+            alert: 'CertExpiresSoon',
+            expr: 'certmanager_certificate_expiration_timestamp_seconds - time() < 7 * 24 * 60 * 60',
+            labels: { service: 'certmanager', severity: 'critical' },
+            annotations: {
+              summary: 'Certificate {{ $labels.name }} expires in less than 7 days',
+            },
+          },
+          {
+            alert: 'CertMetricsMissing',
+            expr: 'absent(certmanager_certificate_expiration_timestamp_seconds)',
+            'for': '30m',
+            labels: { service: 'certmanager', severity: 'warning' },
+            annotations: {
+              summary: 'No cert-manager certificate metrics - certificate expiry is not monitored',
+            },
+          },
+          {
+            alert: 'CertNotReady',
+            expr: 'certmanager_certificate_ready_status{condition="True"} == 0',
+            'for': '1h',
+            labels: { service: 'certmanager', severity: 'warning' },
+            annotations: {
+              summary: 'Certificate {{ $labels.name }} is not Ready',
             },
           },
         ],
@@ -189,6 +215,7 @@
       spec: {
         acme: {
           server: 'https://acme-v02.api.letsencrypt.org/directory',
+          profile: 'tlsserver',
           email: std.extVar('secrets').mail,
           privateKeySecretRef: { name: 'letsencrypt-account-key' },
           solvers: [
@@ -222,6 +249,8 @@
           },
         },
         privateKey: {
+          algorithm: 'ECDSA',
+          size: 384,
           rotationPolicy: 'Always',
         },
         dnsNames: [
@@ -230,8 +259,7 @@
         ],
         issuerRef: { name: 'letsencrypt' },
         secretName: std.strReplace(std.extVar('secrets').domain, '.', '-') + '-tls',
-        renewBefore: '720h',
-        duration: '2160h',
+        renewBefore: '360h',
       },
     },
   },

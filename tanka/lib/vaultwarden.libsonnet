@@ -79,11 +79,11 @@
           ],
         },
         {
-          toCIDRSet: [
-            { cidr: '0.0.0.0/0', except: $._config.cilium_network_local },
+          toFQDNs: [
+            { matchName: std.extVar('secrets').smtp.server },
           ],
           toPorts: [
-            { ports: [{ port: '80', protocol: 'TCP' }, { port: '443', protocol: 'TCP' }] },
+            { ports: [{ port: std.toString(std.extVar('secrets').smtp.port), protocol: 'TCP' }] },
           ],
         },
       ],

@@ -93,6 +93,7 @@
           servers: {
             waf: {
               listen: [':443'],
+              protocols: ['h1', 'h2'],
               automatic_https: { disable: true },
               read_header_timeout: '5s',
               idle_timeout: '60s',
