@@ -108,7 +108,6 @@
         ],
         privacy: [
           'https://raw.githubusercontent.com/MajkiIT/polish-ads-filter/master/polish-pihole-filters/easy_privacy_host.txt',
-          'https://blocklistproject.github.io/Lists/tracking.txt',
         ],
       },
     },

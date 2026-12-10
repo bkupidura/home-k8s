@@ -1,5 +1,6 @@
 #!/bin/bash
 DNS=$(cd "$(dirname "$0")/../dns" && pwd)
+export SSL_CERT_FILE=/etc/ssl/cert.pem SSL_CERT_DIR=${DNS}/certs
 CMD=$1; shift
 case ${CMD} in
   check|print-ir) CREDS="" ;;
