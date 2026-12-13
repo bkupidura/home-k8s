@@ -67,18 +67,6 @@
           ],
         },
         {
-          fromCIDR: [
-            $._config.network.lan,
-            $._config.network.iot,
-            $._config.network.mgmt,
-            $._config.network.guest,
-            $._config.network.vpn,
-          ],
-          toPorts: [
-            { ports: [{ port: '53', protocol: 'TCP' }, { port: '53', protocol: 'UDP' }] },
-          ],
-        },
-        {
           fromEndpoints: [
             { matchLabels: { 'app.kubernetes.io/name': 'victoria-metrics-single', 'io.kubernetes.pod.namespace': 'monitoring' } },
           ],
@@ -191,11 +179,9 @@
                v1.servicePort.withPort(53) + v1.servicePort.withProtocol('UDP') + v1.servicePort.withName('dns'),
              ])
              + s.spec.withClusterIP($.coredns.kubelet_cluster_dns)
-             + s.spec.withType('LoadBalancer')
-             + s.spec.withExternalTrafficPolicy('Local')
+             + s.spec.withType('ClusterIP')
              + s.spec.withPublishNotReadyAddresses(false)
              + s.metadata.withNamespace('kube-system')
-             + s.metadata.withAnnotations({ 'lbipam.cilium.io/ips': $._config.vip.core_dns })
              + s.metadata.withLabels({ 'app.kubernetes.io/name': 'coredns' }),
     deployment: d.new('coredns',
                       2,

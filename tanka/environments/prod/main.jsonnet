@@ -58,7 +58,6 @@
     update: false,
     vip: {
       blocky_dns: '10.0.10.40',
-      core_dns: '10.0.10.41',
       ingress: '10.0.10.42',
       ntp: '10.0.10.45',
       waf: '10.0.10.47',
