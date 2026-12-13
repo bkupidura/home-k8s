@@ -6,11 +6,11 @@
     chrony: {
       cache: [
         {
-          source: 'ghcr.io/bkupidura/chrony:14112026',
-          destination: std.format('registry.%s/chrony:14112026', std.extVar('secrets').domain),
+          source: 'ghcr.io/bkupidura/chrony:05122026',
+          destination: std.format('registry.%s/chrony:05122026', std.extVar('secrets').domain),
         },
       ],
-      image: std.format('registry.%s/chrony:14112026', std.extVar('secrets').domain),
+      image: std.format('registry.%s/chrony:05122026', std.extVar('secrets').domain),
     },
     ubuntu: {
       cache: [
@@ -25,7 +25,7 @@
       chart: '0.37.0',
     },
     kubernetes_reflector: {
-      chart: '10.0.79',
+      chart: '10.0.81',
     },
     nut: {
       cache: [
@@ -48,28 +48,28 @@
       image: 'restic/restic:0.20.0',
     },
     traefik: {
-      chart: '42.4.1',
+      chart: '43.2.0',
       registry: 'docker.io',
       repo: 'traefik',
-      tag: 'v3.7.19',
+      tag: 'v3.8.2',
     },
     blocky: {
       cache: [
         {
-          source: 'spx01/blocky:v0.36.0',
-          destination: std.format('registry.%s/blocky:v0.36.0', std.extVar('secrets').domain),
+          source: 'spx01/blocky:v0.38.0',
+          destination: std.format('registry.%s/blocky:v0.38.0', std.extVar('secrets').domain),
         },
       ],
-      image: std.format('registry.%s/blocky:v0.36.0', std.extVar('secrets').domain),
+      image: std.format('registry.%s/blocky:v0.38.0', std.extVar('secrets').domain),
     },
     waf: {
       cache: [
         {
-          source: 'ghcr.io/bkupidura/waf-modsecurity:27112026',
-          destination: std.format('registry.%s/waf-modsecurity:27112026', std.extVar('secrets').domain),
+          source: 'ghcr.io/bkupidura/waf-modsecurity:12122026',
+          destination: std.format('registry.%s/waf-modsecurity:12122026', std.extVar('secrets').domain),
         },
       ],
-      image: std.format('registry.%s/waf-modsecurity:27112026', std.extVar('secrets').domain),
+      image: std.format('registry.%s/waf-modsecurity:12122026', std.extVar('secrets').domain),
     },
     authelia: {
       cache: [
@@ -110,8 +110,8 @@
     zigbee2mqtt: {
       cache: [
         {
-          source: 'koenkk/zigbee2mqtt:2.14.3',
-          destination: std.format('registry.%s/zigbee2mqtt:2.14.3', std.extVar('secrets').domain),
+          source: 'koenkk/zigbee2mqtt:2.14.4',
+          destination: std.format('registry.%s/zigbee2mqtt:2.14.4', std.extVar('secrets').domain),
         },
         {
           source: 'ghcr.io/deconz-community/deconz-docker:2.33.2',
@@ -120,25 +120,25 @@
       ],
       deconz: std.format('registry.%s/deconz-docker:2.33.2', std.extVar('secrets').domain),
       firmware: 'deCONZ_ConBeeII_0x26780700.bin.GCF',
-      image: std.format('registry.%s/zigbee2mqtt:2.14.3', std.extVar('secrets').domain),
+      image: std.format('registry.%s/zigbee2mqtt:2.14.4', std.extVar('secrets').domain),
     },
     esphome: {
       cache: [
         {
-          source: 'esphome/esphome:2026.10.2',
-          destination: std.format('registry.%s/esphome:2026.10.2', std.extVar('secrets').domain),
+          source: 'esphome/esphome:2026.11.3',
+          destination: std.format('registry.%s/esphome:2026.11.3', std.extVar('secrets').domain),
         },
       ],
-      image: std.format('registry.%s/esphome:2026.10.2', std.extVar('secrets').domain),
+      image: std.format('registry.%s/esphome:2026.11.3', std.extVar('secrets').domain),
     },
     home_assistant: {
       cache: [
         {
-          source: 'homeassistant/home-assistant:2026.10.4',
-          destination: std.format('registry.%s/home-assistant:2026.10.4', std.extVar('secrets').domain),
+          source: 'homeassistant/home-assistant:2026.12.2',
+          destination: std.format('registry.%s/home-assistant:2026.12.2', std.extVar('secrets').domain),
         },
       ],
-      image: std.format('registry.%s/home-assistant:2026.10.4', std.extVar('secrets').domain),
+      image: std.format('registry.%s/home-assistant:2026.12.2', std.extVar('secrets').domain),
     },
     perses: {
       cache: [
@@ -148,15 +148,6 @@
         },
       ],
       image: std.format('registry.%s/perses:v0.55.1', std.extVar('secrets').domain),
-    },
-    node_red: {
-      cache: [
-        {
-          source: 'nodered/node-red:5.0.10',
-          destination: std.format('registry.%s/node-red:5.0.10', std.extVar('secrets').domain),
-        },
-      ],
-      image: std.format('registry.%s/node-red:5.0.10', std.extVar('secrets').domain),
     },
     recorder: {
       cache: [
@@ -188,41 +179,41 @@
     blackbox_exporter: {
       cache: [
         {
-          source: 'quay.io/prometheus/blackbox-exporter:v0.29.1',
-          destination: std.format('registry.%s/blackbox-exporter:v0.29.1', std.extVar('secrets').domain),
+          source: 'quay.io/prometheus/blackbox-exporter:v0.30.0',
+          destination: std.format('registry.%s/blackbox-exporter:v0.30.0', std.extVar('secrets').domain),
         },
       ],
-      chart: '11.21.3',
+      chart: '12.1.1',
       registry: std.format('registry.%s', std.extVar('secrets').domain),
       repository: 'blackbox-exporter',
-      tag: 'v0.29.1',
+      tag: 'v0.30.0',
     },
     alertmanager: {
       cache: [
         {
-          source: 'quay.io/prometheus/alertmanager:v0.35.0',
-          destination: std.format('registry.%s/alertmanager:v0.35.0', std.extVar('secrets').domain),
+          source: 'quay.io/prometheus/alertmanager:v0.35.1',
+          destination: std.format('registry.%s/alertmanager:v0.35.1', std.extVar('secrets').domain),
         },
         {
           source: 'quay.io/prometheus-operator/prometheus-config-reloader:v0.95.2',
           destination: std.format('registry.%s/prometheus-config-reloader:v0.95.2', std.extVar('secrets').domain),
         },
       ],
-      chart: '2.5.1',
-      image: std.format('registry.%s/alertmanager:v0.35.0', std.extVar('secrets').domain),
+      chart: '2.5.3',
+      image: std.format('registry.%s/alertmanager:v0.35.1', std.extVar('secrets').domain),
       reloader: std.format('registry.%s/prometheus-config-reloader:v0.95.2', std.extVar('secrets').domain),
     },
     kube_state_metrics: {
       cache: [
         {
-          source: 'registry.k8s.io/kube-state-metrics/kube-state-metrics:v2.20.0',
-          destination: std.format('registry.%s/kube-state-metrics:v2.20.0', std.extVar('secrets').domain),
+          source: 'registry.k8s.io/kube-state-metrics/kube-state-metrics:v2.21.0',
+          destination: std.format('registry.%s/kube-state-metrics:v2.21.0', std.extVar('secrets').domain),
         },
       ],
-      chart: '9.1.1',
+      chart: '9.2.0',
       registry: std.format('registry.%s', std.extVar('secrets').domain),
       repository: 'kube-state-metrics',
-      tag: 'v2.20.0',
+      tag: 'v2.21.0',
     },
     node_exporter: {
       cache: [
@@ -249,35 +240,35 @@
     victoria_metrics: {
       cache: [
         {
-          source: 'victoriametrics/vmalert:v1.156.0',
-          destination: std.format('registry.%s/vmalert:v1.156.0', std.extVar('secrets').domain),
+          source: 'victoriametrics/vmalert:v1.158.0',
+          destination: std.format('registry.%s/vmalert:v1.158.0', std.extVar('secrets').domain),
         },
         {
-          source: 'victoriametrics/victoria-metrics:v1.156.0',
-          destination: std.format('registry.%s/victoria-metrics:v1.156.0', std.extVar('secrets').domain),
+          source: 'victoriametrics/victoria-metrics:v1.158.0',
+          destination: std.format('registry.%s/victoria-metrics:v1.158.0', std.extVar('secrets').domain),
         },
         {
-          source: 'victoriametrics/victoria-logs:v1.54.0',
-          destination: std.format('registry.%s/victoria-logs:v1.54.0', std.extVar('secrets').domain),
+          source: 'victoriametrics/victoria-logs:v1.55.0',
+          destination: std.format('registry.%s/victoria-logs:v1.55.0', std.extVar('secrets').domain),
         },
       ],
       alert: {
-        chart: '0.53.0',
+        chart: '0.55.0',
         registry: std.format('registry.%s', std.extVar('secrets').domain),
         repository: 'vmalert',
-        tag: 'v1.156.0',
+        tag: 'v1.158.0',
       },
       server: {
-        chart: '0.51.0',
+        chart: '0.53.0',
         registry: std.format('registry.%s', std.extVar('secrets').domain),
         repository: 'victoria-metrics',
-        tag: 'v1.156.0',
+        tag: 'v1.158.0',
       },
       logs: {
-        chart: '0.13.13',
+        chart: '0.13.14',
         registry: std.format('registry.%s', std.extVar('secrets').domain),
         repository: 'victoria-logs',
-        tag: 'v1.54.0',
+        tag: 'v1.55.0',
       },
     },
     vaultwarden: {
@@ -301,28 +292,28 @@
     valkey: {
       cache: [
         {
-          source: 'valkey/valkey:9.1.3',
-          destination: std.format('registry.%s/valkey:9.1.3', std.extVar('secrets').domain),
+          source: 'valkey/valkey:9.2.2',
+          destination: std.format('registry.%s/valkey:9.2.2', std.extVar('secrets').domain),
         },
         {
-          source: 'oliver006/redis_exporter:v1.97.0',
-          destination: std.format('registry.%s/redis_exporter:v1.97.0', std.extVar('secrets').domain),
+          source: 'oliver006/redis_exporter:v1.99.0',
+          destination: std.format('registry.%s/redis_exporter:v1.99.0', std.extVar('secrets').domain),
         },
       ],
-      image: std.format('registry.%s/valkey:9.1.3', std.extVar('secrets').domain),
-      metrics: std.format('registry.%s/redis_exporter:v1.97.0', std.extVar('secrets').domain),
+      image: std.format('registry.%s/valkey:9.2.2', std.extVar('secrets').domain),
+      metrics: std.format('registry.%s/redis_exporter:v1.99.0', std.extVar('secrets').domain),
     },
     freshrss: {
       cache: [
         {
-          source: 'freshrss/freshrss:1.30.4',
-          destination: std.format('registry.%s/freshrss:1.30.4', std.extVar('secrets').domain),
+          source: 'freshrss/freshrss:1.31.0',
+          destination: std.format('registry.%s/freshrss:1.31.0', std.extVar('secrets').domain),
         },
       ],
-      image: std.format('registry.%s/freshrss:1.30.4', std.extVar('secrets').domain),
+      image: std.format('registry.%s/freshrss:1.31.0', std.extVar('secrets').domain),
     },
     registry: {
-      image: 'registry:3.1.2',
+      image: 'registry:3.1.4',
     },
     paperless: {
       cache: [
@@ -334,7 +325,7 @@
       image: std.format('registry.%s/paperless-ngx:3.5.1', std.extVar('secrets').domain),
     },
     reloader: {
-      chart: '2.2.20',
+      chart: '2.2.21',
     },
     bazarr: {
       cache: [
@@ -384,24 +375,24 @@
     homer: {
       cache: [
         {
-          source: 'b4bz/homer:v26.11.3',
-          destination: std.format('registry.%s/homer:v26.11.3', std.extVar('secrets').domain),
+          source: 'b4bz/homer:v26.12.1',
+          destination: std.format('registry.%s/homer:v26.12.1', std.extVar('secrets').domain),
         },
       ],
-      image: std.format('registry.%s/homer:v26.11.3', std.extVar('secrets').domain),
+      image: std.format('registry.%s/homer:v26.12.1', std.extVar('secrets').domain),
     },
     immich: {
       cache: [
         {
-          source: 'ghcr.io/immich-app/immich-server:v3.4.1',
-          destination: std.format('registry.%s/immich-server:v3.4.1', std.extVar('secrets').domain),
+          source: 'ghcr.io/immich-app/immich-server:v3.4.2',
+          destination: std.format('registry.%s/immich-server:v3.4.2', std.extVar('secrets').domain),
         },
         {
           source: 'ghcr.io/immich-app/postgres:16-vectorchord1.1.1',
           destination: std.format('registry.%s/immich-postgres:16-vectorchord1.1.1', std.extVar('secrets').domain),
         },
       ],
-      image: std.format('registry.%s/immich-server:v3.4.1', std.extVar('secrets').domain),
+      image: std.format('registry.%s/immich-server:v3.4.2', std.extVar('secrets').domain),
       postgres: std.format('registry.%s/immich-postgres:16-vectorchord1.1.1', std.extVar('secrets').domain),
     },
     dmh: {
@@ -425,20 +416,20 @@
     mealie: {
       cache: [
         {
-          source: 'ghcr.io/mealie-recipes/mealie:v3.31.0',
-          destination: std.format('registry.%s/mealie:v3.31.0', std.extVar('secrets').domain),
+          source: 'ghcr.io/mealie-recipes/mealie:v3.32.0',
+          destination: std.format('registry.%s/mealie:v3.32.0', std.extVar('secrets').domain),
         },
       ],
-      image: std.format('registry.%s/mealie:v3.31.0', std.extVar('secrets').domain),
+      image: std.format('registry.%s/mealie:v3.32.0', std.extVar('secrets').domain),
     },
     generic_device_plugin: {
       cache: [
         {
-          source: 'squat/generic-device-plugin:0ae0011',
-          destination: std.format('registry.%s/generic-device-plugin:0ae0011', std.extVar('secrets').domain),
+          source: 'squat/generic-device-plugin:674e90a',
+          destination: std.format('registry.%s/generic-device-plugin:674e90a', std.extVar('secrets').domain),
         },
       ],
-      image: std.format('registry.%s/generic-device-plugin:0ae0011', std.extVar('secrets').domain),
+      image: std.format('registry.%s/generic-device-plugin:674e90a', std.extVar('secrets').domain),
     },
     falco: {
       chart: '9.2.2',
