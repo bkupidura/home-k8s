@@ -64,14 +64,6 @@
         },
         {
           fromEndpoints: [
-            { matchLabels: { 'app.kubernetes.io/name': 'node-red', 'io.kubernetes.pod.namespace': 'smart-home' } },
-          ],
-          toPorts: [
-            { ports: [{ port: '8123', protocol: 'TCP' }] },
-          ],
-        },
-        {
-          fromEndpoints: [
             { matchLabels: { 'app.kubernetes.io/name': 'victoria-metrics-single', 'io.kubernetes.pod.namespace': 'monitoring' } },
           ],
           toPorts: [
@@ -110,6 +102,22 @@
           ],
           toPorts: [
             { ports: [{ port: '1883', protocol: 'TCP' }] },
+          ],
+        },
+        {
+          toEndpoints: [
+            { matchLabels: { 'app.kubernetes.io/name': 'recorder', 'io.kubernetes.pod.namespace': 'smart-home' } },
+          ],
+          toPorts: [
+            { ports: [{ port: '8080', protocol: 'TCP' }] },
+          ],
+        },
+        {
+          toEndpoints: [
+            { matchLabels: { 'app.kubernetes.io/name': 'sms-gammu', 'io.kubernetes.pod.namespace': 'smart-home' } },
+          ],
+          toPorts: [
+            { ports: [{ port: '5000', protocol: 'TCP' }] },
           ],
         },
         {
@@ -225,7 +233,7 @@
                   v1.weightedPodAffinityTerm.withWeight(1)
                   + v1.weightedPodAffinityTerm.podAffinityTerm.withTopologyKey('kubernetes.io/hostname')
                   + v1.weightedPodAffinityTerm.podAffinityTerm.labelSelector.withMatchExpressions(
-                    { key: 'app.kubernetes.io/name', operator: 'In', values: ['zigbee2mqtt', 'node-red'] }
+                    { key: 'app.kubernetes.io/name', operator: 'In', values: ['zigbee2mqtt'] }
                   )
                 )
                 + d.spec.template.spec.securityContext.seccompProfile.withType('RuntimeDefault')

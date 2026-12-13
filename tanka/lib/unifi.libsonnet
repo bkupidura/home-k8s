@@ -62,14 +62,6 @@
             { ports: [{ port: '80', protocol: 'TCP' }, { port: '443', protocol: 'TCP' }] },
           ],
         },
-        {
-          fromEndpoints: [
-            { matchLabels: { 'app.kubernetes.io/name': 'node-red', 'io.kubernetes.pod.namespace': 'smart-home' } },
-          ],
-          toPorts: [
-            { ports: [{ port: '443', protocol: 'TCP' }] },
-          ],
-        },
       ],
       egress=[
         {

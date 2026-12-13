@@ -11,7 +11,7 @@
       ingress=[
         {
           fromEndpoints: [
-            { matchLabels: { 'app.kubernetes.io/name': 'node-red' } },
+            { matchLabels: { 'app.kubernetes.io/name': 'home-assistant' } },
           ],
           toPorts: [
             { ports: [{ port: '5000', protocol: 'TCP' }] },

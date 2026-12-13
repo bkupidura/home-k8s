@@ -29,7 +29,6 @@
 (import 'perses.libsonnet') +
 (import 'unifi.libsonnet') +
 (import 'home-assistant.libsonnet') +
-(import 'node-red.libsonnet') +
 (import 'zigbee2mqtt.libsonnet') +
 (import 'recorder.libsonnet') +
 (import 'sms-gammu.libsonnet') +
@@ -95,7 +94,6 @@
         malware: [
           'https://hole.cert.pl/domains/domains_hosts.txt',
           'https://raw.githubusercontent.com/FiltersHeroes/KADhosts/master/KADhosts.txt',
-          'https://urlhaus.abuse.ch/downloads/hostfile/',
           'https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/tif.mini.txt',
           'https://blocklistproject.github.io/Lists/phishing.txt',
           'https://blocklistproject.github.io/Lists/ransomware.txt',

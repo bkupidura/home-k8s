@@ -77,7 +77,7 @@
         {
           fromEndpoints: [
             { matchLabels: { 'app.kubernetes.io/name': 'traefik', 'io.kubernetes.pod.namespace': 'traefik-system' } },
-            { matchLabels: { 'app.kubernetes.io/name': 'node-red' } },
+            { matchLabels: { 'app.kubernetes.io/name': 'home-assistant' } },
             { matchLabels: { 'app.kubernetes.io/name': 'victoria-metrics-single', 'io.kubernetes.pod.namespace': 'monitoring' } },
           ],
           toPorts: [
