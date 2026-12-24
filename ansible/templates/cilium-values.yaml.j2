@@ -24,6 +24,12 @@ serviceAccounts:
 image:
   repository: quay.io/cilium/cilium
   tag: v{{ cilium.version }}
+extraHostPathMounts:
+  - name: hubble-flows
+    mountPath: /var/log/cilium/hubble
+    hostPath: /var/log/cilium/hubble
+    hostPathType: DirectoryOrCreate
+    readOnly: false
 hubble:
   enabled: true
   relay:
@@ -31,7 +37,7 @@ hubble:
   export:
     static:
       enabled: true
-      filePath: /var/run/cilium/hubble/flows.log
+      filePath: /var/log/cilium/hubble/flows.log
       allowList:
         - '{"verdict":["DROPPED","AUDIT"]}'
       fileMaxSizeMb: 50
