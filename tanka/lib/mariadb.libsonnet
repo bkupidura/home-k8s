@@ -102,7 +102,7 @@
           ],
         },
       ] + std.get($.cilium.policy.mariadb, 'ingress', []),
-      egress=[],
+      egress=[{}],
     ),
     secret: v1.secret.new('mariadb-secrets', {
       MARIADB_ROOT_PASSWORD: std.base64(std.extVar('secrets').mariadb.password),

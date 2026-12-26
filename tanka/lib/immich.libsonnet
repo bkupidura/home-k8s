@@ -141,7 +141,7 @@
           ],
         },
       ],
-      egress=[],
+      egress=[{}],
     ),
     pvc_immich: p.new('immich-data')
                 + p.metadata.withNamespace('self-hosted')

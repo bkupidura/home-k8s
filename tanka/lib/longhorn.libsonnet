@@ -337,7 +337,7 @@
       'longhorn-csi-plugin',
       'longhorn-system',
       { matchLabels: { app: 'longhorn-csi-plugin' } },
-      ingress=[],
+      ingress=[{}],
       egress=[
         {
           toEndpoints: [
@@ -376,7 +376,7 @@
         sidecar,
         'longhorn-system',
         { matchLabels: { app: sidecar } },
-        ingress=[],
+        ingress=[{}],
         egress=[
           {
             toEntities: ['kube-apiserver'],

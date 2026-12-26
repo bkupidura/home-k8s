@@ -41,7 +41,7 @@
           ],
         },
       ],
-      egress=[],
+      egress=[{}],
     ),
     service: s.new(
                'homer',

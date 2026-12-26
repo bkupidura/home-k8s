@@ -86,7 +86,7 @@
           ],
         },
       ] + std.get($.cilium.policy.valkey, 'ingress', []),
-      egress=[],
+      egress=[{}],
     ),
     pvc: p.new('valkey')
          + p.metadata.withNamespace('home-infra')

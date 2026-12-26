@@ -196,7 +196,7 @@
           ],
         },
       ],
-      egress=[],
+      egress=[{}],
     ),
     rules_rendered:: [
       if std.get(group, 'enabled', true) then {

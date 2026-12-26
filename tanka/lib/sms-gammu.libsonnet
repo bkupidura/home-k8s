@@ -18,7 +18,7 @@
           ],
         },
       ],
-      egress=[],
+      egress=[{}],
     ),
     secret: $.k.core.v1.secret.new('sms-gammu-secret', {
               'credentials.txt': std.base64(std.format('admin:%s', std.extVar('secrets').sms_gammu.password)),

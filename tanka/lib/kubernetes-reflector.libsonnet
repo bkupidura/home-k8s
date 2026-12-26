@@ -4,7 +4,7 @@
       'reflector',
       'kube-system',
       { matchLabels: { 'app.kubernetes.io/name': 'reflector' } },
-      ingress=[],
+      ingress=[{}],
       egress=[
         {
           toEntities: ['kube-apiserver'],

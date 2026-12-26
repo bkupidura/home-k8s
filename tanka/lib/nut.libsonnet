@@ -85,7 +85,7 @@
           ],
         },
       ],
-      egress=[],
+      egress=[{}],
     ),
     cron_job_ups_quick_check: $._custom.cronjob.new('quick-ups-battery-check', 'home-infra', '0 20 25 * *', [
       $.k.core.v1.container.new('battery-check', $._version.nut.image)

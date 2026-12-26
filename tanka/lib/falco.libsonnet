@@ -327,7 +327,7 @@
           ],
         },
       ],
-      egress=[],
+      egress=[{}],
     ),
     helm: $._custom.helm.new('falco', 'falco', 'https://falcosecurity.github.io/charts', $._version.falco.chart, 'falco', {
       falco: {

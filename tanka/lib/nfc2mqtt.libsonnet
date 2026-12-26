@@ -16,7 +16,7 @@
       'nfc2mqtt',
       'smart-home',
       { matchLabels: { 'app.kubernetes.io/name': 'nfc2mqtt' } },
-      ingress=[],
+      ingress=[{}],
       egress=[
         {
           toEndpoints: [

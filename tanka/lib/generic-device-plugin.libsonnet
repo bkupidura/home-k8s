@@ -27,7 +27,7 @@
           ],
         },
       ],
-      egress=[],
+      egress=[{}],
     ),
     daemonset: d.new('generic-device-plugin',
                      [

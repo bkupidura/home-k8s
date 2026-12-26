@@ -29,7 +29,7 @@
           ],
         },
       ],
-      egress=[],
+      egress=[{}],
     ),
     pvc: p.new('registry')
          + p.metadata.withNamespace('home-infra')

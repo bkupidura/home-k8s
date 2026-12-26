@@ -4,7 +4,7 @@
       'descheduler',
       'kube-system',
       { matchLabels: { 'app.kubernetes.io/name': 'descheduler' } },
-      ingress=[],
+      ingress=[{}],
       egress=[
         {
           toEntities: ['kube-apiserver'],

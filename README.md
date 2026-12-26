@@ -58,5 +58,5 @@ Trigger every `*-restore` CronJob.:
 python3 -mvenv scripts/validate/venv
 source scripts/validate/venv/bin/activate
 pip3 install -r scripts/validate/requirements.txt
-sops exec-file scripts/validate/config.yaml "kubectl get deployment,daemonset,service,cronjob,ingressroute,statefulset,pod -A -o yaml | python3 scripts/validate/validate.py -c {}"
+sops exec-file scripts/validate/config.yaml "kubectl get deployment,daemonset,service,cronjob,ingressroute,statefulset,pod,ciliumnetworkpolicy -A -o yaml | python3 scripts/validate/validate.py -c {}"
 ```

@@ -13,6 +13,7 @@ from schemas import service as schema_service
 from schemas import cron_job as schema_cron_job
 from schemas import statefulset as schema_statefulset
 from schemas import pod as schema_pod
+from schemas import cilium_network_policy as schema_cilium_network_policy
 
 parser = argparse.ArgumentParser()
 parser.add_argument("-c", "--config-file", required=True, help="config file")
@@ -43,6 +44,9 @@ validator_mapping = {
     ),
     "Pod": schema_pod.Validator(
         config["validators"].get("pod", dict()), config["global"]
+    ),
+    "CiliumNetworkPolicy": schema_cilium_network_policy.Validator(
+        config["validators"].get("cilium_network_policy", dict()), config["global"]
     ),
 }
 
