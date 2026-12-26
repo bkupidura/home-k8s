@@ -205,6 +205,7 @@
               AWS_SECRET_ACCESS_KEY: std.base64(std.extVar('secrets').kitsune.aws.secret_access_key),
               KITSUNE_DATABASE_URL: std.base64(std.extVar('secrets').kitsune.db.url),
               KITSUNE_SESSION_SECRET: std.base64(std.extVar('secrets').kitsune.session_secret),
+              KITSUNE_DATA_KEY: std.base64(std.extVar('secrets').kitsune.data_key),
               KITSUNE_HERO_SMS_API_KEY: std.base64(std.extVar('secrets').kitsune.hero_sms.key),
             })
             + v1.secret.metadata.withNamespace('self-hosted'),
@@ -221,8 +222,8 @@
                           KITSUNE_CONFIG: '/config/config.yaml',
                         })
                         + c.withEnvFrom(v1.envFromSource.secretRef.withName('kitsune-secrets'))
-                        + c.resources.withRequests({ memory: '80M', cpu: '75m' })
-                        + c.resources.withLimits({ memory: '200M', cpu: '150m' })
+                        + c.resources.withRequests({ memory: '150M', cpu: '75m' })
+                        + c.resources.withLimits({ memory: '300M', cpu: '150m' })
                         + c.securityContext.withAllowPrivilegeEscalation(false)
                         + c.securityContext.withReadOnlyRootFilesystem(true)
                         + c.securityContext.withRunAsNonRoot(true)

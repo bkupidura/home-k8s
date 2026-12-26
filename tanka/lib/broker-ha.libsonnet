@@ -175,6 +175,9 @@
                         + c.resources.withLimits({ memory: '64Mi', cpu: '100m' })
                         + c.securityContext.withAllowPrivilegeEscalation(false)
                         + c.securityContext.withReadOnlyRootFilesystem(true)
+                        + c.securityContext.withRunAsNonRoot(true)
+                        + c.securityContext.withRunAsUser(65532)
+                        + c.securityContext.withRunAsGroup(65532)
                         + c.securityContext.capabilities.withDrop('all')
                         + c.readinessProbe.httpGet.withPath('/ready')
                         + c.readinessProbe.httpGet.withPort(8080)
@@ -189,6 +192,7 @@
                       { 'app.kubernetes.io/name': 'broker-ha' })
                 + d.metadata.withAnnotations({ 'reloader.stakater.com/auto': 'true' })
                 + d.secretVolumeMount('broker-ha-config', '/config/', volumeMountMixin={})
+                + d.spec.template.spec.securityContext.withFsGroup(65532)
                 + d.spec.strategy.withType('RollingUpdate')
                 + d.spec.template.spec.affinity.podAntiAffinity.withPreferredDuringSchedulingIgnoredDuringExecution(
                   v1.weightedPodAffinityTerm.withWeight(1)

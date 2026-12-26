@@ -175,6 +175,13 @@
               condition: 'append',
             },
           },
+          {
+            macro: 'user_known_cron_jobs',
+            condition: 'or (container.id=host and proc.name=dpkg and fd.name startswith /etc/cron)',
+            override: {
+              condition: 'append',
+            },
+          },
         ]),
         'incubating-dhcpcd-self-setuid-exception.yaml': std.manifestYamlDoc([
           {

@@ -15,7 +15,7 @@
       'SecUploadKeepFiles Off',
       'SecAuditEngine On',
       'SecDebugLogLevel 0',
-      'SecAuditLogParts ABIJDEFHZ',
+      'SecAuditLogParts AIJDHZ',
       'SecAuditEngine RelevantOnly',
       'SecAuditLogFormat JSON',
       'SecAuditLog /dev/stdout',

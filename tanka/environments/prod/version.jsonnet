@@ -65,11 +65,11 @@
     waf: {
       cache: [
         {
-          source: 'ghcr.io/bkupidura/waf-modsecurity:12122026',
-          destination: std.format('registry.%s/waf-modsecurity:12122026', std.extVar('secrets').domain),
+          source: 'ghcr.io/bkupidura/waf-modsecurity:19122026',
+          destination: std.format('registry.%s/waf-modsecurity:19122026', std.extVar('secrets').domain),
         },
       ],
-      image: std.format('registry.%s/waf-modsecurity:12122026', std.extVar('secrets').domain),
+      image: std.format('registry.%s/waf-modsecurity:19122026', std.extVar('secrets').domain),
     },
     authelia: {
       cache: [
@@ -101,11 +101,11 @@
     broker_ha: {
       cache: [
         {
-          source: 'ghcr.io/bkupidura/broker-ha:0.1.24',
-          destination: std.format('registry.%s/broker-ha:0.1.24', std.extVar('secrets').domain),
+          source: 'ghcr.io/bkupidura/broker-ha:0.1.25',
+          destination: std.format('registry.%s/broker-ha:0.1.25', std.extVar('secrets').domain),
         },
       ],
-      image: std.format('registry.%s/broker-ha:0.1.24', std.extVar('secrets').domain),
+      image: std.format('registry.%s/broker-ha:0.1.25', std.extVar('secrets').domain),
     },
     zigbee2mqtt: {
       cache: [
@@ -152,11 +152,11 @@
     recorder: {
       cache: [
         {
-          source: 'ghcr.io/bkupidura/recorder:2.0.12',
-          destination: std.format('registry.%s/recorder:2.0.12', std.extVar('secrets').domain),
+          source: 'ghcr.io/bkupidura/recorder:2.0.13',
+          destination: std.format('registry.%s/recorder:2.0.13', std.extVar('secrets').domain),
         },
       ],
-      image: std.format('registry.%s/recorder:2.0.12', std.extVar('secrets').domain),
+      image: std.format('registry.%s/recorder:2.0.13', std.extVar('secrets').domain),
     },
     sms_gammu: {
       cache: [
@@ -398,11 +398,11 @@
     dmh: {
       cache: [
         {
-          source: 'ghcr.io/bkupidura/dead-man-hand:0.4.2',
-          destination: std.format('registry.%s/dead-man-hand:0.4.2', std.extVar('secrets').domain),
+          source: 'ghcr.io/bkupidura/dead-man-hand:0.5.0',
+          destination: std.format('registry.%s/dead-man-hand:0.5.0', std.extVar('secrets').domain),
         },
       ],
-      image: std.format('registry.%s/dead-man-hand:0.4.2', std.extVar('secrets').domain),
+      image: std.format('registry.%s/dead-man-hand:0.5.0', std.extVar('secrets').domain),
     },
     nfc2mqtt: {
       cache: [
@@ -435,7 +435,7 @@
       chart: '9.2.2',
     },
     kitsune: {
-      image: std.format('registry.%s/kitsune:0.4f', std.extVar('secrets').domain),
+      image: std.format('registry.%s/kitsune:0.5e4', std.extVar('secrets').domain),
     },
   },
 }
