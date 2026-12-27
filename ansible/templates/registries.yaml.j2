@@ -1,0 +1,5 @@
+configs:
+  {{ k3s.registry.host | to_json }}:
+    auth:
+      username: {{ k3s.registry.username | to_json }}
+      password: {{ k3s.registry.password | to_json }}

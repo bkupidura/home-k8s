@@ -77,6 +77,9 @@
                          { key: 'app.kubernetes.io/name', operator: 'In', values: ['registry'] }
                        )
                      ),
+    secret: v1.secret.new('registry-htpasswd', {
+      htpasswd: std.base64(std.extVar('secrets').registry.htpasswd),
+    }) + v1.secret.metadata.withNamespace('home-infra'),
     deployment: d.new('registry',
                       1,
                       [
@@ -84,6 +87,9 @@
                         + c.withImagePullPolicy('IfNotPresent')
                         + c.withEnvMap({
                           REGISTRY_STORAGE_DELETE_ENABLED: 'true',
+                          REGISTRY_AUTH: 'htpasswd',
+                          REGISTRY_AUTH_HTPASSWD_REALM: 'registry',
+                          REGISTRY_AUTH_HTPASSWD_PATH: '/auth/htpasswd',
                         })
                         + c.resources.withRequests({ memory: '100M', cpu: '20m' })
                         + c.resources.withLimits({ memory: '200M', cpu: '100m' })
@@ -99,6 +105,7 @@
                       ],
                       { 'app.kubernetes.io/name': 'registry' })
                 + d.pvcVolumeMount('registry', '/var/lib/registry', false, {})
+                + d.secretVolumeMount('registry-htpasswd', '/auth', volumeMountMixin={})
                 + d.spec.strategy.withType('Recreate')
                 + d.metadata.withNamespace('home-infra')
                 + d.spec.template.spec.withTerminationGracePeriodSeconds(5)

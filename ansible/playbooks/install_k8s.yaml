@@ -60,6 +60,14 @@
             src: "../templates/kube-users.yaml.j2"
             permission: "0644"
       include_tasks: tasks/custom_files.yaml
+    - name: Deploy k3s registries config
+      vars:
+        create:
+          k3s-registries:
+            dst: /etc/rancher/k3s/registries.yaml
+            src: "../templates/registries.yaml.j2"
+            permission: "0600"
+      include_tasks: tasks/custom_files.yaml
 
 - name: Configre k8s master primary (k3s)
   hosts: k8s_master_primary
