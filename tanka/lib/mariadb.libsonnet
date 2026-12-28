@@ -128,8 +128,13 @@
                                             + c.withVolumeMounts([
                                               v1.volumeMount.new('ssh', '/root/.ssh', false),
                                               v1.volumeMount.new('workdir', '/data', false),
+                                              v1.volumeMount.new('tmp', '/tmp', false),
                                             ])
                                             + c.withEnvFrom(v1.envFromSource.secretRef.withName('restic-secrets-default'))
+                                            + c.withEnvMap({
+                                              RESTIC_CACHE_DIR: '/tmp/restic-cache',
+                                            })
+                                            + c.securityContext.withReadOnlyRootFilesystem(true)
                                             + c.withCommand([
                                               '/bin/sh',
                                               '-ec',
@@ -146,6 +151,7 @@
                                               v1.volumeMount.new('mariadb-secrets', '/etc/mysql/conf.d/', true),
                                               v1.volumeMount.new('workdir', '/data', false),
                                             ])
+                                            + c.securityContext.withReadOnlyRootFilesystem(true)
                                             + c.withCommand([
                                               '/bin/sh',
                                               '-ec',
@@ -161,6 +167,7 @@
                       v1.volume.fromPersistentVolumeClaim('mariadb-data', 'mariadb'),
                       v1.volume.fromSecret('mariadb-secrets', 'mariadb-secrets'),
                       { name: 'workdir', emptyDir: {} },
+                      { name: 'tmp', emptyDir: {} },
                     ])
                     + $.k.batch.v1.cronJob.spec.jobTemplate.spec.template.spec.affinity.podAffinity.withRequiredDuringSchedulingIgnoredDuringExecution(
                       v1.podAffinityTerm.withTopologyKey('kubernetes.io/hostname')
@@ -176,7 +183,9 @@
                                              + c.withVolumeMounts([
                                                v1.volumeMount.new('mariadb-data', '/var/lib/mysql', false),
                                                v1.volumeMount.new('workdir', '/data', false),
+                                               v1.volumeMount.new('tmp', '/tmp', false),
                                              ])
+                                             + c.securityContext.withReadOnlyRootFilesystem(true)
                                              + c.withCommand([
                                                '/bin/sh',
                                                '-ec',
@@ -193,11 +202,14 @@
                                              + c.withVolumeMounts([
                                                v1.volumeMount.new('ssh', '/root/.ssh', false),
                                                v1.volumeMount.new('workdir', '/data', false),
+                                               v1.volumeMount.new('tmp', '/tmp', false),
                                              ])
                                              + c.withEnvFrom(v1.envFromSource.secretRef.withName('restic-secrets-default'))
                                              + c.withEnvMap({
                                                RESTIC_HOST: 'mariadb',
+                                               RESTIC_CACHE_DIR: '/tmp/restic-cache',
                                              })
+                                             + c.securityContext.withReadOnlyRootFilesystem(true)
                                              + c.withCommand([
                                                '/bin/sh',
                                                '-ec',
@@ -213,6 +225,7 @@
                        v1.volume.fromSecret('ssh', 'restic-ssh-default') + $.k.core.v1.volume.secret.withDefaultMode(256),
                        v1.volume.fromPersistentVolumeClaim('mariadb-data', 'mariadb'),
                        { name: 'workdir', emptyDir: {} },
+                       { name: 'tmp', emptyDir: {} },
                      ]),
     cronjob_check: $._custom.cronjob.new('mariadb-check', 'home-infra', '45 * * * *', [
                      $.k.core.v1.container.new('check', $._version.mariadb.image)
@@ -225,7 +238,8 @@
                        std.join('\n', [
                          'mariadb-check --defaults-extra-file=/etc/mysql/conf.d/client.cnf --host=mariadb.home-infra --check --all-databases | grep -i "error" && RC=1 || RC=0; exit $RC',
                        ]),
-                     ]),
+                     ])
+                     + $.k.core.v1.container.securityContext.withReadOnlyRootFilesystem(true),
                    ])
                    + $.k.batch.v1.cronJob.spec.jobTemplate.spec.template.spec.withVolumes([
                      v1.volume.fromSecret('mariadb-secrets', 'mariadb-secrets'),

@@ -130,7 +130,8 @@
                          '/bin/sh',
                          '-ec',
                          std.join('\n', ['find /data -type f -mtime +7 -delete', 'find /data -mindepth 1 -type d -empty -delete']),
-                       ]),
+                       ])
+                       + $.k.core.v1.container.securityContext.withReadOnlyRootFilesystem(true),
                      ])
                      + $.k.batch.v1.cronJob.spec.jobTemplate.spec.template.spec.withVolumes([$.k.core.v1.volume.fromPersistentVolumeClaim('data', 'recorder')])
                      + $.k.batch.v1.cronJob.spec.jobTemplate.spec.template.spec.affinity.podAffinity.withRequiredDuringSchedulingIgnoredDuringExecution(

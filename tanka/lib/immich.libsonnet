@@ -195,8 +195,13 @@
                                                      + c.withVolumeMounts([
                                                        v1.volumeMount.new('ssh', '/root/.ssh', false),
                                                        v1.volumeMount.new('workdir', '/data', false),
+                                                       v1.volumeMount.new('tmp', '/tmp', false),
                                                      ])
                                                      + c.withEnvFrom(v1.envFromSource.secretRef.withName('restic-secrets-default'))
+                                                     + c.withEnvMap({
+                                                       RESTIC_CACHE_DIR: '/tmp/restic-cache',
+                                                     })
+                                                     + c.securityContext.withReadOnlyRootFilesystem(true)
                                                      + c.withCommand([
                                                        '/bin/sh',
                                                        '-ec',
@@ -211,13 +216,14 @@
                                                      + c.withVolumeMounts([
                                                        v1.volumeMount.new('workdir', '/data', false),
                                                      ])
+                                                     + c.securityContext.withReadOnlyRootFilesystem(true)
                                                      + c.withEnvFrom([v1.envFromSource.secretRef.withName('immich-postgres-secrets')])
                                                      + c.withCommand([
                                                        '/bin/sh',
                                                        '-ec',
                                                        std.join('\n', [
                                                          'cd /data',
-                                                         'pg_dumpall -U postgres -h immich-postgres.self-hosted -f db-backup-$(date +%%d-%%m-%%YT%%H:%%M:%%S).sql',
+                                                         'pg_dumpall -U postgres -h immich-postgres.self-hosted -f db-backup-$(date +%d-%m-%YT%H:%M:%S).sql',
                                                        ]),
                                                      ]),
                                                    ])
@@ -225,6 +231,7 @@
                              + $.k.batch.v1.cronJob.spec.jobTemplate.spec.template.spec.withVolumes([
                                v1.volume.fromSecret('ssh', 'restic-ssh-default') + $.k.core.v1.volume.secret.withDefaultMode(256),
                                { name: 'workdir', emptyDir: {} },
+                               { name: 'tmp', emptyDir: {} },
                              ]),
     cronjob_restore_postgres: $._custom.cronjob.new('immich-postgres-restore',
                                                     'self-hosted',
@@ -234,6 +241,7 @@
                                                       + c.withVolumeMounts([
                                                         v1.volumeMount.new('workdir', '/data', false),
                                                       ])
+                                                      + c.securityContext.withReadOnlyRootFilesystem(true)
                                                       + c.withEnvFrom([v1.envFromSource.secretRef.withName('immich-postgres-secrets')])
                                                       + c.withCommand([
                                                         '/bin/sh',
@@ -251,11 +259,14 @@
                                                       + c.withVolumeMounts([
                                                         v1.volumeMount.new('ssh', '/root/.ssh', false),
                                                         v1.volumeMount.new('workdir', '/data', false),
+                                                        v1.volumeMount.new('tmp', '/tmp', false),
                                                       ])
                                                       + c.withEnvFrom(v1.envFromSource.secretRef.withName('restic-secrets-default'))
                                                       + c.withEnvMap({
                                                         RESTIC_HOST: 'immich-postgres',
+                                                        RESTIC_CACHE_DIR: '/tmp/restic-cache',
                                                       })
+                                                      + c.securityContext.withReadOnlyRootFilesystem(true)
                                                       + c.withCommand([
                                                         '/bin/sh',
                                                         '-ec',
@@ -270,6 +281,7 @@
                               + $.k.batch.v1.cronJob.spec.jobTemplate.spec.template.spec.withVolumes([
                                 v1.volume.fromSecret('ssh', 'restic-ssh-default') + $.k.core.v1.volume.secret.withDefaultMode(256),
                                 { name: 'workdir', emptyDir: {} },
+                                { name: 'tmp', emptyDir: {} },
                               ]),
     cronjob_backup_immich: $._custom.cronjob_backup.new('immich', 'self-hosted', '00 05,21 * * *', 'restic-secrets-default', 'restic-ssh-default', ['/bin/sh', '-ec', std.join(
       '\n',

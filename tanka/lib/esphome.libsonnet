@@ -118,8 +118,10 @@
                         + c.withPorts(v1.containerPort.newNamed(6052, 'http'))
                         + c.withEnvMap({
                           TZ: $._config.tz,
+                          UV_CACHE_DIR: '/tmp/uv-cache',
                         })
                         + c.securityContext.withAllowPrivilegeEscalation(false)
+                        + c.securityContext.withReadOnlyRootFilesystem(true)
                         + c.securityContext.capabilities.withDrop('all')
                         + c.livenessProbe.httpGet.withPath('/')
                         + c.livenessProbe.httpGet.withPort('http')
@@ -129,6 +131,7 @@
                       ],
                       { 'app.kubernetes.io/name': 'esphome' })
                 + d.pvcVolumeMount('esphome', '/config', false, {})
+                + d.emptyVolumeMount('tmp', '/tmp', volumeMixin=v1.volume.emptyDir.withSizeLimit('500M'))
                 + d.spec.strategy.withType('Recreate')
                 + d.metadata.withNamespace('smart-home')
                 + d.spec.template.spec.withTerminationGracePeriodSeconds(5)

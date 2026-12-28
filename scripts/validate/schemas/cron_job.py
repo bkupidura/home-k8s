@@ -82,6 +82,50 @@ class Validator(ValidatorBase):
                         ),
                     },
                     {
+                        "name": "read_only_root_true",
+                        "schema": Schema(
+                            {
+                                "spec": {
+                                    "jobTemplate": {
+                                        "spec": {
+                                            "template": {
+                                                "spec": {
+                                                    "containers": [
+                                                        Schema(
+                                                            {
+                                                                "securityContext": {
+                                                                    "readOnlyRootFilesystem": And(
+                                                                        bool,
+                                                                        lambda x: x is True,
+                                                                    ),
+                                                                }
+                                                            },
+                                                            ignore_extra_keys=True,
+                                                        ),
+                                                    ],
+                                                    Optional("initContainers"): [
+                                                        Schema(
+                                                            {
+                                                                "securityContext": {
+                                                                    "readOnlyRootFilesystem": And(
+                                                                        bool,
+                                                                        lambda x: x is True,
+                                                                    ),
+                                                                }
+                                                            },
+                                                            ignore_extra_keys=True,
+                                                        ),
+                                                    ],
+                                                },
+                                            },
+                                        },
+                                    },
+                                },
+                            },
+                            ignore_extra_keys=True,
+                        ),
+                    },
+                    {
                         "name": "restartpolicy_onfailure",
                         "schema": Schema(
                             {

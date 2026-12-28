@@ -31,6 +31,13 @@
     [std.format('restic_check_%s', repo_name)]: $._custom.cronjob.new(std.format('restic-check-%s', repo_name), 'home-infra', '15 17 * * *', [
                                                   c.new('check', $._version.restic.image)
                                                   + c.withEnvFrom(v1.envFromSource.secretRef.withName(std.format('restic-secrets-%s', repo_name)))
+                                                  + c.withEnvMap({
+                                                    RESTIC_CACHE_DIR: '/tmp/restic-cache',
+                                                  })
+                                                  + c.securityContext.withReadOnlyRootFilesystem(true)
+                                                  + c.withVolumeMounts([
+                                                    v1.volumeMount.new('tmp', '/tmp', false),
+                                                  ])
                                                   + c.withCommand([
                                                     '/bin/sh',
                                                     '-ec',
@@ -39,11 +46,14 @@
                                                       'restic check --read-data-subset 10%',
                                                     ]),
                                                   ])
-                                                  + if std.get(std.extVar('secrets').restic.repo[repo_name], 'ssh_key', false) != false then c.withVolumeMounts([
+                                                  + if std.get(std.extVar('secrets').restic.repo[repo_name], 'ssh_key', false) != false then c.withVolumeMountsMixin([
                                                     v1.volumeMount.new('ssh', '/root/.ssh', false),
                                                   ]) else {},
                                                 ])
-                                                + if std.get(std.extVar('secrets').restic.repo[repo_name], 'ssh_key', false) != false then $.k.batch.v1.cronJob.spec.jobTemplate.spec.template.spec.withVolumes([
+                                                + $.k.batch.v1.cronJob.spec.jobTemplate.spec.template.spec.withVolumes([
+                                                  { name: 'tmp', emptyDir: {} },
+                                                ])
+                                                + if std.get(std.extVar('secrets').restic.repo[repo_name], 'ssh_key', false) != false then $.k.batch.v1.cronJob.spec.jobTemplate.spec.template.spec.withVolumesMixin([
                                                   v1.volume.fromSecret('ssh', std.format('restic-ssh-%s', repo_name)) + v1.volume.secret.withDefaultMode(256),
                                                 ]) else {}
     for repo_name in std.objectFields(std.extVar('secrets').restic.repo)
@@ -52,6 +62,13 @@
     [std.format('restic_check_full_%s', repo_name)]: $._custom.cronjob.new(std.format('restic-check-full-%s', repo_name), 'home-infra', '30 06 * * 6', [
                                                        c.new('check', $._version.restic.image)
                                                        + c.withEnvFrom(v1.envFromSource.secretRef.withName(std.format('restic-secrets-%s', repo_name)))
+                                                       + c.withEnvMap({
+                                                         RESTIC_CACHE_DIR: '/tmp/restic-cache',
+                                                       })
+                                                       + c.securityContext.withReadOnlyRootFilesystem(true)
+                                                       + c.withVolumeMounts([
+                                                         v1.volumeMount.new('tmp', '/tmp', false),
+                                                       ])
                                                        + c.withCommand([
                                                          '/bin/sh',
                                                          '-ec',
@@ -59,11 +76,14 @@
                                                            'restic check --read-data || { rc=$?; restic unlock || true; exit $rc; }',
                                                          ]),
                                                        ])
-                                                       + if std.get(std.extVar('secrets').restic.repo[repo_name], 'ssh_key', false) != false then c.withVolumeMounts([
+                                                       + if std.get(std.extVar('secrets').restic.repo[repo_name], 'ssh_key', false) != false then c.withVolumeMountsMixin([
                                                          v1.volumeMount.new('ssh', '/root/.ssh', false),
                                                        ]) else {},
                                                      ])
-                                                     + if std.get(std.extVar('secrets').restic.repo[repo_name], 'ssh_key', false) != false then $.k.batch.v1.cronJob.spec.jobTemplate.spec.template.spec.withVolumes([
+                                                     + $.k.batch.v1.cronJob.spec.jobTemplate.spec.template.spec.withVolumes([
+                                                       { name: 'tmp', emptyDir: {} },
+                                                     ])
+                                                     + if std.get(std.extVar('secrets').restic.repo[repo_name], 'ssh_key', false) != false then $.k.batch.v1.cronJob.spec.jobTemplate.spec.template.spec.withVolumesMixin([
                                                        v1.volume.fromSecret('ssh', std.format('restic-ssh-%s', repo_name)) + v1.volume.secret.withDefaultMode(256),
                                                      ]) else {}
     for repo_name in std.objectFields(std.extVar('secrets').restic.repo)
@@ -72,6 +92,13 @@
     [std.format('restic_unlock_%s', repo_name)]: $._custom.cronjob.new(std.format('restic-unlock-%s', repo_name), 'home-infra', '10 */2 * * *', [
                                                    c.new('unlock', $._version.restic.image)
                                                    + c.withEnvFrom(v1.envFromSource.secretRef.withName(std.format('restic-secrets-%s', repo_name)))
+                                                   + c.withEnvMap({
+                                                     RESTIC_CACHE_DIR: '/tmp/restic-cache',
+                                                   })
+                                                   + c.securityContext.withReadOnlyRootFilesystem(true)
+                                                   + c.withVolumeMounts([
+                                                     v1.volumeMount.new('tmp', '/tmp', false),
+                                                   ])
                                                    + c.withCommand([
                                                      '/bin/sh',
                                                      '-ec',
@@ -79,11 +106,14 @@
                                                        'restic unlock',
                                                      ]),
                                                    ])
-                                                   + if std.get(std.extVar('secrets').restic.repo[repo_name], 'ssh_key', false) != false then c.withVolumeMounts([
+                                                   + if std.get(std.extVar('secrets').restic.repo[repo_name], 'ssh_key', false) != false then c.withVolumeMountsMixin([
                                                      v1.volumeMount.new('ssh', '/root/.ssh', false),
                                                    ]) else {},
                                                  ])
-                                                 + if std.get(std.extVar('secrets').restic.repo[repo_name], 'ssh_key', false) != false then $.k.batch.v1.cronJob.spec.jobTemplate.spec.template.spec.withVolumes([
+                                                 + $.k.batch.v1.cronJob.spec.jobTemplate.spec.template.spec.withVolumes([
+                                                   { name: 'tmp', emptyDir: {} },
+                                                 ])
+                                                 + if std.get(std.extVar('secrets').restic.repo[repo_name], 'ssh_key', false) != false then $.k.batch.v1.cronJob.spec.jobTemplate.spec.template.spec.withVolumesMixin([
                                                    v1.volume.fromSecret('ssh', std.format('restic-ssh-%s', repo_name)) + v1.volume.secret.withDefaultMode(256),
                                                  ]) else {}
     for repo_name in std.objectFields(std.extVar('secrets').restic.repo)
@@ -102,6 +132,10 @@
     canary: $._custom.cronjob.new('restic-canary', 'home-infra', '0 18 * * *', [
               c.new('canary', $._version.restic.image)
               + c.withEnvFrom(v1.envFromSource.secretRef.withName('restic-secrets-default'))
+              + c.withEnvMap({
+                RESTIC_CACHE_DIR: '/tmp/restic-cache',
+              })
+              + c.securityContext.withReadOnlyRootFilesystem(true)
               + c.withCommand(['/bin/sh', '-ec', |||
                 CONFIG=/canary/canary.conf
                 RESTORE_BASE=/tmp/r
@@ -136,12 +170,12 @@
                 exit ${FAILED}
               |||])
               + c.withVolumeMounts(
-                [v1.volumeMount.new('restic-canary', '/canary', false)]
+                [v1.volumeMount.new('restic-canary', '/canary', false), v1.volumeMount.new('tmp', '/tmp', false)]
                 + if std.get(std.extVar('secrets').restic.repo.default, 'ssh_key', false) != false then [v1.volumeMount.new('ssh', '/root/.ssh', false)] else []
               ),
             ])
             + $.k.batch.v1.cronJob.spec.jobTemplate.spec.template.spec.withVolumes(
-              [v1.volume.fromConfigMap('restic-canary', 'restic-canary')]
+              [v1.volume.fromConfigMap('restic-canary', 'restic-canary'), { name: 'tmp', emptyDir: {} }]
               + if std.get(std.extVar('secrets').restic.repo.default, 'ssh_key', false) != false then [v1.volume.fromSecret('ssh', 'restic-ssh-default') + v1.volume.secret.withDefaultMode(256)] else []
             ),
   },

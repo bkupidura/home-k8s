@@ -95,7 +95,8 @@
         '-ec',
         '/usr/bin/upscmd -u admin -p "$NUT_ADMIN_PASSWORD" apc@network-ups-tools.home-infra test.battery.start.quick',
       ])
-      + $.k.core.v1.container.withEnvFrom([$.k.core.v1.envFromSource.secretRef.withName('network-ups-tools-secrets')]),
+      + $.k.core.v1.container.withEnvFrom([$.k.core.v1.envFromSource.secretRef.withName('network-ups-tools-secrets')])
+      + $.k.core.v1.container.securityContext.withReadOnlyRootFilesystem(true),
     ]),
     cron_job_ups_deep_check: $._custom.cronjob.new('deep-ups-battery-check', 'home-infra', '0 18 16 */6 *', [
       $.k.core.v1.container.new('battery-check', $._version.nut.image)
@@ -105,7 +106,8 @@
         '-ec',
         '/usr/bin/upscmd -u admin -p "$NUT_ADMIN_PASSWORD" apc@network-ups-tools.home-infra test.battery.start.deep',
       ])
-      + $.k.core.v1.container.withEnvFrom([$.k.core.v1.envFromSource.secretRef.withName('network-ups-tools-secrets')]),
+      + $.k.core.v1.container.withEnvFrom([$.k.core.v1.envFromSource.secretRef.withName('network-ups-tools-secrets')])
+      + $.k.core.v1.container.securityContext.withReadOnlyRootFilesystem(true),
     ]),
     config: v1.configMap.new('network-ups-tools-config', {
               'nut.conf': |||

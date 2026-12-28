@@ -41,14 +41,20 @@
                                                                                    + $.k.core.v1.container.withVolumeMounts([
                                                                                      $.k.core.v1.volumeMount.new('data', '/data', false),
                                                                                      if ssh_secret != null then $.k.core.v1.volumeMount.new('ssh', '/root/.ssh', false),
+                                                                                     $.k.core.v1.volumeMount.new('tmp', '/tmp', false),
                                                                                    ])
                                                                                    + $.k.core.v1.container.withEnvFrom($.k.core.v1.envFromSource.secretRef.withName(password_secret))
+                                                                                   + $.k.core.v1.container.withEnvMap({
+                                                                                     RESTIC_CACHE_DIR: '/tmp/restic-cache',
+                                                                                   })
+                                                                                   + $.k.core.v1.container.securityContext.withReadOnlyRootFilesystem(true)
                                                                                    + $.k.core.v1.container.withCommand(command),
                                                                                  ])
                                                                                  + $.k.batch.v1.cronJob.spec.jobTemplate.spec.template.spec.withHostname(name)
                                                                                  + $.k.batch.v1.cronJob.spec.jobTemplate.spec.template.spec.withVolumes([
                                                                                    $.k.core.v1.volume.fromPersistentVolumeClaim('data', pvc),
                                                                                    if ssh_secret != null then $.k.core.v1.volume.fromSecret('ssh', ssh_secret) + $.k.core.v1.volume.secret.withDefaultMode(256),
+                                                                                   { name: 'tmp', emptyDir: {} },
                                                                                  ])
                                                                                  + $.k.batch.v1.cronJob.spec.jobTemplate.spec.template.spec.affinity.podAffinity.withRequiredDuringSchedulingIgnoredDuringExecution(
                                                                                    $.k.core.v1.podAffinityTerm.withTopologyKey('kubernetes.io/hostname')
@@ -63,11 +69,14 @@
                                                                          + $.k.core.v1.container.withVolumeMounts([
                                                                            $.k.core.v1.volumeMount.new('data', '/data', false),
                                                                            if ssh_secret != null then $.k.core.v1.volumeMount.new('ssh', '/root/.ssh', false),
+                                                                           $.k.core.v1.volumeMount.new('tmp', '/tmp', false),
                                                                          ])
                                                                          + $.k.core.v1.container.withEnvFrom($.k.core.v1.envFromSource.secretRef.withName(password_secret))
                                                                          + $.k.core.v1.container.withEnvMap({
                                                                            RESTIC_HOST: name,
+                                                                           RESTIC_CACHE_DIR: '/tmp/restic-cache',
                                                                          })
+                                                                         + $.k.core.v1.container.securityContext.withReadOnlyRootFilesystem(true)
                                                                          + $.k.core.v1.container.withCommand(command),
                                                                        ])
                                                                        + $.k.batch.v1.cronJob.spec.withSuspend(true)
@@ -75,6 +84,7 @@
                                                                        + $.k.batch.v1.cronJob.spec.jobTemplate.spec.template.spec.withVolumes([
                                                                          $.k.core.v1.volume.fromPersistentVolumeClaim('data', pvc),
                                                                          if ssh_secret != null then $.k.core.v1.volume.fromSecret('ssh', ssh_secret) + $.k.core.v1.volume.secret.withDefaultMode(256),
+                                                                         { name: 'tmp', emptyDir: {} },
                                                                        ]),
     },
     ingress_route: {

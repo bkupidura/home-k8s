@@ -19,31 +19,11 @@
   falco+: {
     exception+:: {
       mealie: {
-        // mealie-backup run sqlite dump
-        'mealie-backup-sqlite3-exception.yaml': std.manifestYamlDoc([
-          {
-            macro: 'known_drop_and_execute_activities',
-            condition: std.format('or (container.image.repository=registry.%s/ubuntu and proc.name=sqlite3 and proc.cmdline startswith "sqlite3 mealie.db .backup") or (container.id!=host and not container.image.repository exists and proc.name=sqlite3 and proc.cmdline startswith "sqlite3 mealie.db .backup")', std.extVar('secrets').domain),
-            override: {
-              condition: 'append',
-            },
-          },
-        ]),
         // mealie chmods sgid
         'incubating-mealie-recipe-assets-chmod-exception.yaml': std.manifestYamlDoc([
           {
             macro: 'user_known_set_setuid_or_setgid_bit_conditions',
             condition: std.format('or (container.image.repository=registry.%s/mealie and proc.name=mealie and evt.arg.filename startswith "/app/data/recipes/" and evt.arg.filename endswith "/assets")', std.extVar('secrets').domain),
-            override: {
-              condition: 'append',
-            },
-          },
-        ]),
-        // mealie-backup installs sqlite
-        'incubating-mealie-backup-apt-update-exception.yaml': std.manifestYamlDoc([
-          {
-            macro: 'user_known_package_manager_in_container',
-            condition: std.format('or (container.image.repository=registry.%s/ubuntu and proc.cmdline="apt-get update -qq") or (container.image.repository=registry.%s/ubuntu and proc.cmdline="apt-get install -y --no-install-recommends -qq sqlite3") or (container.id!=host and not container.image.repository exists and proc.cmdline="apt-get update -qq") or (container.id!=host and not container.image.repository exists and proc.cmdline="apt-get install -y --no-install-recommends -qq sqlite3")', [std.extVar('secrets').domain, std.extVar('secrets').domain]),
             override: {
               condition: 'append',
             },
@@ -109,8 +89,13 @@
                                             + c.withVolumeMounts([
                                               v1.volumeMount.new('ssh', '/root/.ssh', false),
                                               v1.volumeMount.new('data', '/data', false),
+                                              v1.volumeMount.new('tmp', '/tmp', false),
                                             ])
                                             + c.withEnvFrom(v1.envFromSource.secretRef.withName('restic-secrets-default'))
+                                            + c.withEnvMap({
+                                              RESTIC_CACHE_DIR: '/tmp/restic-cache',
+                                            })
+                                            + c.securityContext.withReadOnlyRootFilesystem(true)
                                             + c.withCommand([
                                               '/bin/sh',
                                               '-ec',
@@ -121,18 +106,17 @@
                                             ]),
                                           ],
                                           [
-                                            c.new('pre-backup', $._version.ubuntu.image)
+                                            c.new('pre-backup', $._version.mealie.image)
                                             + c.withVolumeMounts([
                                               v1.volumeMount.new('data', '/data', false),
                                             ])
+                                            + c.securityContext.withReadOnlyRootFilesystem(true)
                                             + c.withCommand([
                                               '/bin/sh',
                                               '-ec',
                                               std.join('\n', [
-                                                'apt-get update -qq',
-                                                'apt-get install -y --no-install-recommends -qq sqlite3',
                                                 'cd /data',
-                                                'sqlite3 mealie.db ".backup mealie-backup-$(date +%d-%m-%YT%H:%M:%S).sqlite3"',
+                                                'python3 -c "import sqlite3, time; src = sqlite3.connect(\'file:mealie.db?mode=ro\', uri=True); dst = sqlite3.connect(time.strftime(\'mealie-backup-%d-%m-%YT%H:%M:%S.sqlite3\')); src.backup(dst); dst.close()"',
                                                 'find /data -type f -name mealie-backup-\\*.sqlite3 -mtime +30 -delete',
                                               ]),
                                             ]),
@@ -141,6 +125,7 @@
                     + $.k.batch.v1.cronJob.spec.jobTemplate.spec.template.spec.withVolumes([
                       v1.volume.fromSecret('ssh', 'restic-ssh-default') + $.k.core.v1.volume.secret.withDefaultMode(256),
                       v1.volume.fromPersistentVolumeClaim('data', 'mealie'),
+                      { name: 'tmp', emptyDir: {} },
                     ])
                     + $.k.batch.v1.cronJob.spec.jobTemplate.spec.template.spec.affinity.podAffinity.withRequiredDuringSchedulingIgnoredDuringExecution(
                       v1.podAffinityTerm.withTopologyKey('kubernetes.io/hostname')

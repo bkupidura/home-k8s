@@ -101,8 +101,13 @@
                                             + c.withVolumeMounts([
                                               v1.volumeMount.new('ssh', '/root/.ssh', false),
                                               v1.volumeMount.new('vaultwarden-data', '/data', false),
+                                              v1.volumeMount.new('tmp', '/tmp', false),
                                             ])
                                             + c.withEnvFrom(v1.envFromSource.secretRef.withName('restic-secrets-default'))
+                                            + c.withEnvMap({
+                                              RESTIC_CACHE_DIR: '/tmp/restic-cache',
+                                            })
+                                            + c.securityContext.withReadOnlyRootFilesystem(true)
                                             + c.withCommand([
                                               '/bin/sh',
                                               '-ec',
@@ -117,6 +122,7 @@
                                             + c.withVolumeMounts([
                                               v1.volumeMount.new('vaultwarden-data', '/data', false),
                                             ])
+                                            + c.securityContext.withReadOnlyRootFilesystem(true)
                                             + c.withCommand([
                                               '/bin/sh',
                                               '-ec',
@@ -130,6 +136,7 @@
                     + $.k.batch.v1.cronJob.spec.jobTemplate.spec.template.spec.withVolumes([
                       v1.volume.fromSecret('ssh', 'restic-ssh-default') + $.k.core.v1.volume.secret.withDefaultMode(256),
                       v1.volume.fromPersistentVolumeClaim('vaultwarden-data', 'vaultwarden'),
+                      { name: 'tmp', emptyDir: {} },
                     ])
                     + $.k.batch.v1.cronJob.spec.jobTemplate.spec.template.spec.affinity.podAffinity.withRequiredDuringSchedulingIgnoredDuringExecution(
                       v1.podAffinityTerm.withTopologyKey('kubernetes.io/hostname')

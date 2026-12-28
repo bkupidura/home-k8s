@@ -68,7 +68,8 @@
                          '/bin/sh',
                          '-ec',
                          std.join('\n', ['registry garbage-collect /etc/distribution/config.yml --delete-untagged']),
-                       ]),
+                       ])
+                       + $.k.core.v1.container.securityContext.withReadOnlyRootFilesystem(true),
                      ])
                      + $.k.batch.v1.cronJob.spec.jobTemplate.spec.template.spec.withVolumes([$.k.core.v1.volume.fromPersistentVolumeClaim('registry', 'registry')])
                      + $.k.batch.v1.cronJob.spec.jobTemplate.spec.template.spec.affinity.podAffinity.withRequiredDuringSchedulingIgnoredDuringExecution(

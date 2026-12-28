@@ -91,6 +91,10 @@
     cronjob_zigbee_firmware_upgrade: $._custom.cronjob.new('zigbee-firmware-upgrade', 'smart-home', '0 0 * * *', [
                                        c.new('upgrade', $._version.zigbee2mqtt.deconz)
                                        + c.withImagePullPolicy('IfNotPresent')
+                                       + c.withWorkingDir('/work')
+                                       + c.withVolumeMounts([
+                                         v1.volumeMount.new('work', '/work', false),
+                                       ])
                                        + c.withCommand([
                                          '/bin/sh',
                                          '-ec',
@@ -101,9 +105,13 @@
                                            std.format('/usr/bin/GCFFlasher_internal -f %s -d /dev/ttyACM0', $._version.zigbee2mqtt.firmware),
                                          ]),
                                        ])
-                                       + c.resources.withLimits({ 'devic.es/zigbee': 1 }),
+                                       + c.resources.withLimits({ 'devic.es/zigbee': 1 })
+                                       + c.securityContext.withReadOnlyRootFilesystem(true),
                                      ])
                                      + $.k.batch.v1.cronJob.spec.withSuspend(true)
+                                     + $.k.batch.v1.cronJob.spec.jobTemplate.spec.template.spec.withVolumes([
+                                       { name: 'work', emptyDir: {} },
+                                     ])
                                      + $.k.batch.v1.cronJob.spec.jobTemplate.spec.template.spec.affinity.podAntiAffinity.withRequiredDuringSchedulingIgnoredDuringExecution(
                                        v1.podAffinityTerm.withTopologyKey('kubernetes.io/hostname')
                                        + v1.podAffinityTerm.labelSelector.withMatchExpressions(
