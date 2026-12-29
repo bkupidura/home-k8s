@@ -170,11 +170,16 @@
     unifi: {
       cache: [
         {
-          source: 'jacobalberty/unifi:v10.0.162',
-          destination: std.format('registry.%s/unifi:v10.0.162', std.extVar('secrets').domain),
+          source: 'linuxserver/unifi-network-application:10.6.111-ls161',
+          destination: std.format('registry.%s/unifi-network-application:10.6.111-ls161', std.extVar('secrets').domain),
+        },
+        {
+          source: 'mongo:8.0.40',
+          destination: std.format('registry.%s/mongo:8.0.40', std.extVar('secrets').domain),
         },
       ],
-      image: std.format('registry.%s/unifi:v10.0.162', std.extVar('secrets').domain),
+      image: std.format('registry.%s/unifi-network-application:10.6.111-ls161', std.extVar('secrets').domain),
+      mongo: std.format('registry.%s/mongo:8.0.40', std.extVar('secrets').domain),
     },
     blackbox_exporter: {
       cache: [

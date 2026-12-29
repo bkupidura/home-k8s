@@ -223,7 +223,7 @@
                                                        '-ec',
                                                        std.join('\n', [
                                                          'cd /data',
-                                                         'pg_dumpall -U postgres -h immich-postgres.self-hosted -f db-backup-$(date +%d-%m-%YT%H:%M:%S).sql',
+                                                         'pg_dumpall -U postgres -h immich-postgres.self-hosted -f db-backup.sql',
                                                        ]),
                                                      ]),
                                                    ])
@@ -248,9 +248,7 @@
                                                         '-ec',
                                                         std.join('\n', [
                                                           'cd /data',
-                                                          'LATEST=`find . -type f -printf "%T+ %p\n" | sort -r | head  -1 | cut -f2 -d" "`',
-                                                          'echo using $LATEST backup',
-                                                          'psql -U postgres -h immich-postgres.self-hosted -f $LATEST',
+                                                          'psql -U postgres -h immich-postgres.self-hosted -f db-backup.sql',
                                                         ]),
                                                       ]),
                                                     ],

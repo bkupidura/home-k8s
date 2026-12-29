@@ -37,23 +37,13 @@
               {
                 name: 'RemovePodsViolatingInterPodAntiAffinity',
               },
-              {
-                name: 'PodLifeTime',
-                args: {
-                  maxPodLifeTimeSeconds: 43200,
-                  states: ['Running'],
-                  labelSelector: {
-                    matchLabels: { 'app.kubernetes.io/name': 'unifi' },
-                  },
-                },
-              },
             ],
             plugins: {
               balance: {
                 enabled: ['LowNodeUtilization'],
               },
               deschedule: {
-                enabled: ['RemovePodsViolatingInterPodAntiAffinity', 'PodLifeTime'],
+                enabled: ['RemovePodsViolatingInterPodAntiAffinity'],
               },
             },
           },
