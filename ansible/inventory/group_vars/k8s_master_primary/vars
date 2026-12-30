@@ -18,7 +18,6 @@ package:
     - rsyslog
     - iptables
     - usb-modeswitch
-    - sshpass
     - nfs-common
     - open-iscsi
     - lsscsi
