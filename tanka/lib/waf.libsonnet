@@ -30,11 +30,15 @@
     ] + std.get(servers[name], 'rules_before', []) + [
       'Include @owasp_crs/*.conf',
     ] + std.get(servers[name], 'rules', []));
+    local geoDb = '/usr/share/GeoIP/GeoLite2-Country.mmdb';
     local geoGate(name) =
       if std.get(servers[name], 'geo', null) == null then []
       else [{
         match: [{ not: [
-          { geoip_country: { db: '/usr/share/GeoIP/GeoLite2-Country.mmdb' } + servers[name].geo },
+          { geoip_country: { db: geoDb } + servers[name].geo },
+        ] + [
+          { geoip_country: { db: geoDb } + g.geo, path: g.paths }
+          for g in std.get(servers[name], 'geo_paths', [])
         ] }],
         handle: [
           { handler: 'log_append', key: 'geo_country', value: '{geoip.country}' },
