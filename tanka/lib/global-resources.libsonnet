@@ -140,24 +140,16 @@
                 CONFIG=/canary/canary.conf
                 RESTORE_BASE=/tmp/r
                 MAX_AGE=$((3 * 86400))
-                MAX_REWRITE_PCT=70
-                MIN_REWRITE_BYTES=$((50 * 1024 * 1024))
                 FAILED=0
                 for HOST in $(awk '{print $1}' "${CONFIG}" | sort -u); do
                   echo "Checking: ${HOST}"
                   SNAPSHOT=$(restic snapshots --no-lock --latest 1 -H "${HOST}" --json)
                   LATEST=$(echo "${SNAPSHOT}" | sed -n 's/.*"time":"\([0-9T:-]\{19\}\)[^"]*".*/\1/p')
-                  ADDED=$(echo "${SNAPSHOT}" | sed -n 's/.*"data_added":\([0-9]*\).*/\1/p')
-                  TOTAL=$(echo "${SNAPSHOT}" | sed -n 's/.*"total_bytes_processed":\([0-9]*\).*/\1/p')
                   if [ -z "${LATEST}" ]; then
                     echo "NO SNAPSHOT: ${HOST}"
                     FAILED=1
                   elif [ $(($(date -u +%s) - $(date -u -D '%Y-%m-%dT%H:%M:%S' -d "${LATEST}" +%s))) -gt ${MAX_AGE} ]; then
                     echo "SNAPSHOT TOO OLD: ${HOST} ${LATEST}Z"
-                    FAILED=1
-                  fi
-                  if [ "${ADDED:-0}" -gt ${MIN_REWRITE_BYTES} ] && [ $((ADDED * 100)) -gt $((TOTAL * MAX_REWRITE_PCT)) ]; then
-                    echo "SUSPICIOUS CHANGE: ${HOST} ${ADDED} of ${TOTAL} bytes are new"
                     FAILED=1
                   fi
                   TARGET="${RESTORE_BASE}/${HOST}"

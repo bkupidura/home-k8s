@@ -26,11 +26,11 @@
   falco+: {
     exception+:: {
       paperless: {
-        // paperless apt-installs OCR package
-        'incubating-paperless-tesseract-lang-apt-exception.yaml': std.manifestYamlDoc([
+        // s6 init drops root to paperless for manage.py and services
+        'incubating-paperless-s6-setuid-exception.yaml': std.manifestYamlDoc([
           {
-            macro: 'user_known_package_manager_in_container',
-            condition: std.format('or (container.image.repository=registry.%s/paperless-ngx and proc.cmdline in ("dpkg --status tesseract-ocr-pol", "apt-get --quiet update", "apt-cache --quiet show tesseract-ocr-pol", "apt-get --quiet --assume-yes install tesseract-ocr-pol"))', std.extVar('secrets').domain),
+            macro: 'user_known_non_sudo_setuid_conditions',
+            condition: std.format('or (container.image.repository=registry.%s/paperless-ngx and evt.arg.uid=paperless and proc.name=s6-applyuidgid)', std.extVar('secrets').domain),
             override: {
               condition: 'append',
             },
@@ -159,7 +159,6 @@
                           PAPERLESS_URL: std.format('https://paperless.%s', std.extVar('secrets').domain),
                           PAPERLESS_ALLOWED_HOSTS: std.format('paperless.%s', std.extVar('secrets').domain),
                           PAPERLESS_OCR_LANGUAGE: 'pol+eng',
-                          PAPERLESS_OCR_LANGUAGES: 'pol',
                           PAPERLESS_FILENAME_FORMAT: '{{ document_type }}/{{ created_year }}/{{ created_month }}/{{ title }}',
                           PAPERLESS_CONSUMPTION_DIR: '/data/consume',
                           PAPERLESS_DATA_DIR: '/data/data',
@@ -176,11 +175,13 @@
                           PAPERLESS_THREADS_PER_WORKER: '1',
                           PAPERLESS_EMAIL_TASK_CRON: '*/10 * * * *',
                           PAPERLESS_CONVERT_MEMORY_LIMIT: '100',
+                          S6_READ_ONLY_ROOT: '1',
                         })
                         + c.withEnvFrom(v1.envFromSource.secretRef.withName('paperless-secrets'))
                         + c.resources.withRequests({ memory: '700M', cpu: '400m' })
                         + c.resources.withLimits({ memory: '2000M', cpu: '500m' })
                         + c.securityContext.withAllowPrivilegeEscalation(false)
+                        + c.securityContext.withReadOnlyRootFilesystem(true)
                         + c.securityContext.capabilities.withAdd(['CHOWN', 'SETUID', 'SETGID', 'DAC_OVERRIDE'])
                         + c.securityContext.capabilities.withDrop('all')
                         + (if $.paperless.update == false then
@@ -198,6 +199,8 @@
                       ],
                       { 'app.kubernetes.io/name': 'paperless' })
                 + d.pvcVolumeMount('paperless', '/data', false, {})
+                + d.emptyVolumeMount('run', '/run', volumeMixin=v1.volume.emptyDir.withSizeLimit('10M'))
+                + d.emptyVolumeMount('tmp', '/tmp', volumeMixin=v1.volume.emptyDir.withSizeLimit('2G'))
                 + d.spec.strategy.withType('Recreate')
                 + d.metadata.withNamespace('self-hosted')
                 + d.spec.template.spec.withTerminationGracePeriodSeconds(3)

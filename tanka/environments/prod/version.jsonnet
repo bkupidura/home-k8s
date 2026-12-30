@@ -321,13 +321,7 @@
       image: 'registry:3.1.4',
     },
     paperless: {
-      cache: [
-        {
-          source: 'ghcr.io/paperless-ngx/paperless-ngx:3.5.1',
-          destination: std.format('registry.%s/paperless-ngx:3.5.1', std.extVar('secrets').domain),
-        },
-      ],
-      image: std.format('registry.%s/paperless-ngx:3.5.1', std.extVar('secrets').domain),
+      image: std.format('registry.%s/paperless-ngx:3.6.3-pol', std.extVar('secrets').domain),
     },
     reloader: {
       chart: '2.2.21',
@@ -440,7 +434,7 @@
       chart: '9.2.2',
     },
     kitsune: {
-      image: std.format('registry.%s/kitsune:0.5e4', std.extVar('secrets').domain),
+      image: std.format('registry.%s/kitsune:0.6', std.extVar('secrets').domain),
     },
   },
 }

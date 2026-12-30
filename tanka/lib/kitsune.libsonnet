@@ -178,7 +178,7 @@
                   ses: {
                     receipt_rule_set: 'kitsune-ruleset',
                     receipt_rule_prefix: 'kitsune-aliases-',
-                    forward_from: std.format('no-reply@%s', std.extVar('secrets').kitsune.domains[0]),
+                    forward_local_part: 'no-reply',
                     sns_topic_arn: std.format('arn:aws:sns:eu-central-1:%s:kitsune-inbound', std.extVar('secrets').kitsune.aws.account_id),
                   },
                   s3: {
