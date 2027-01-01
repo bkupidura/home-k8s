@@ -98,9 +98,6 @@
             INSTALL_K3S_EXEC: "{{ k3s_exec }}"
         include_tasks: tasks/install_k3s.yaml
 
-      - name: Install Cilium
-        include_tasks: tasks/install_cilium.yaml
-
       - name: Cat k3s token
         command: cat /var/lib/rancher/k3s/server/token
         register: cat_token
@@ -119,6 +116,9 @@
       when:
       - operation is defined
       - operation == 'deploy'
+
+    - name: Install Cilium
+      include_tasks: tasks/install_cilium.yaml
 
     - name: Read k3s server CA
       slurp:

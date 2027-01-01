@@ -60,7 +60,7 @@
             $._config.network.vpn,
           ],
           toPorts: [
-            { ports: [{ port: '53', protocol: 'UDP' }] },
+            { ports: [{ port: '53', protocol: 'ANY' }] },
           ],
         },
         {
@@ -106,7 +106,10 @@
     service: s.new(
                'blocky',
                { 'app.kubernetes.io/name': 'blocky' },
-               [v1.servicePort.withPort(53) + v1.servicePort.withProtocol('UDP') + v1.servicePort.withName('blocky')]
+               [
+                 v1.servicePort.withPort(53) + v1.servicePort.withProtocol('UDP') + v1.servicePort.withName('blocky'),
+                 v1.servicePort.withPort(53) + v1.servicePort.withProtocol('TCP') + v1.servicePort.withName('blocky-tcp'),
+               ]
              )
              + s.metadata.withNamespace('home-infra')
              + s.metadata.withLabels({ 'app.kubernetes.io/name': 'blocky' })
@@ -159,7 +162,7 @@
                       [
                         c.new('blocky', $._version.blocky.image)
                         + c.withImagePullPolicy('IfNotPresent')
-                        + c.withPorts(v1.containerPort.newNamedUDP(53, 'dns'))
+                        + c.withPorts([v1.containerPort.newNamedUDP(53, 'dns'), v1.containerPort.newNamed(53, 'dns-tcp')])
                         + c.withEnvMap({
                           TZ: $._config.tz,
                           BLOCKY_CONFIG_FILE: '/config/config.yml',

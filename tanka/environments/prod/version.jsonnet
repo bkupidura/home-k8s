@@ -434,7 +434,7 @@
       chart: '9.2.2',
     },
     kitsune: {
-      image: std.format('registry.%s/kitsune:0.6', std.extVar('secrets').domain),
+      image: std.format('registry.%s/kitsune:0.8', std.extVar('secrets').domain),
     },
   },
 }
